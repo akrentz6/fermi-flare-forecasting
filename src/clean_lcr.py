@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 FLUX_CAP = 1e-4        # ph cm^-2 s^-1, outlier cap used in the paper
-TS_MIN = 4.0
+TS_MIN = 4.0 # Minimal test statistic (Would leave like it is)
 QUIESCENT_FRAC = 0.30  # lowest 30% of training fluxes
 MIN_TRAIN_POINTS = 30
 

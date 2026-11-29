@@ -225,3 +225,4 @@ test.pydata/
 *.fit
 source_file
 notes.txt
+data
