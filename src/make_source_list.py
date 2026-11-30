@@ -12,6 +12,8 @@ download script logs those as failures and carries on.
 """
 import sys
 
+from pathlib import Path
+
 from astropy.table import Table
 
 VAR_INDEX_MIN = 21.67
@@ -22,9 +24,12 @@ def main(fits_path, out_path):
     names = [str(n).strip() for n in t["Source_Name"]]
     var = t["Variability_Index"]
     keep = [n.replace(" ", "_") for n, v in zip(names, var) if v > VAR_INDEX_MIN]
-    with open(out_path, "w") as f:
-        f.write("\n".join(keep) + "\n")
-    print(f"{len(keep)} variable sources written to {out_path}")
+
+
+    out_file = Path(out_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_file.write_text("\n".join(keep) + "\n")
+    print(f"{len(keep)} variable sources written to {out_file}")
 
 
 if __name__ == "__main__":
