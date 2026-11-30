@@ -5,7 +5,7 @@ import urllib.request
 from pathlib import Path
 
 CATALOG_URL = "https://fermi.gsfc.nasa.gov/ssc/data/access/lat/10yr_catalog/gll_psc_v27.fit"
-CATALOG_PATH = Path("gll_psc_v27.fit")
+CATALOG_PATH = Path("data/gll_psc_v27.fit")
 
 STEPS = [
     ("1/4 Generating source list", [
