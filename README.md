@@ -81,8 +81,8 @@ independently of forecasting performance and interpret it descriptively.
 - Most sources are faint: only ~8% of their bins are detections after cleaning.
 
 ## Documentation
-- `docs/PROJECT_LOG.md`: full project history and open decisions
-- `docs/CLEANING.md`: every cleaning decision with row counts
+- `notebooks/PROJECT_LOG.md`: full project history and open decisions
+- `notebooks/CLEANING.md`: every cleaning decision with row counts
 
 ## AI assistance
 AI tools (Claude by Anthropic) were used to clarify technical concepts, understand errors, and review code. All scripts, analytical decisions, testing, and final results were independently developed and verified by the team.

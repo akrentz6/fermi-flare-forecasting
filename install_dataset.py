@@ -1,3 +1,7 @@
+"""
+run: python install_dataset.py
+"""
+
 import shutil
 import subprocess
 import sys

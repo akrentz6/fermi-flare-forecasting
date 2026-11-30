@@ -19,7 +19,7 @@ import pandas as pd
 
 KEEP_COLUMNS = [
     "source", "time_MJD", "ts", "flux", "flux_error", "photon_index",
-    "gap_days", "F_q", "flux_norm", "flux_error_norm",
+    "gap_days", "F_q", "flux_norm", "flux_error_norm", "is_imputed"
 ]
 
 ap = argparse.ArgumentParser()
@@ -32,7 +32,7 @@ report_path = Path(a.report)
 rep = pd.read_csv(report_path)
 if "error" in rep.columns:
     rep = rep[rep["error"].isna()]
-chosen = rep[(rep["n_kept"] >= a.min_detections) & rep["F_q"].notna()]
+chosen = rep[((rep["n_kept"] - rep["n_imputed"]) >= a.min_detections) & rep["F_q"].notna()]
 
 frames = []
 for s in chosen["source"]:

@@ -50,9 +50,9 @@ def main():
     ap.add_argument("--cadence", default="daily", help="'daily' = 3-day bins (see docstring)")
     ap.add_argument("--flux-type", default="photon")
     ap.add_argument("--index-type", default="fixed")
-    ap.add_argument("--ts-min", type=int, default=4)
+    ap.add_argument("--ts-min", type=int, default=0)
     ap.add_argument("--limit", type=int, default=None, help="only first N sources (test batch)")
-    ap.add_argument("--pause", type=float, default=1.0, help="seconds between requests")
+    ap.add_argument("--pause", type=float, default=0.3, help="seconds between requests")
     a = ap.parse_args()
 
     out = Path(a.out)

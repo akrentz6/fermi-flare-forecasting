@@ -56,6 +56,9 @@ def parse_raw(path):
 
 def clean_and_impute(df, train_end_mjd, keep_nonconverged=False):
     """Impute non-detections with threshold/2 (where threshold = 0.5 * min_flux)."""
+    for col in ("ts", "flux", "flux_error"):
+        if col not in df:
+            df[col] = np.nan
     n0 = len(df)
     reasons = {"n_raw": n0}
 
