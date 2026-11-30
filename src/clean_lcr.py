@@ -4,7 +4,7 @@ Steps (following arXiv 2605.07680, Shah & Akbar):
   1. parse raw JSON -> tidy table
   2. quality cuts: TS >= 4, flux > 0, finite flux error, flux <= 1e-4,
      (extra) MINUIT convergence == 0
-  3. keep gaps visible (gap_days column) instead of imputing
+  3. impute in the gaps
   4. per-source normalisation by quiescent flux F_q = median of the lowest
      30% of TRAINING-period fluxes (only data before --train-end-mjd)
 
@@ -54,26 +54,53 @@ def parse_raw(path):
     return df
 
 
-def quality_cuts(df, keep_nonconverged=False):
-    """Return (clean_df, dict of rows dropped per reason)."""
+def clean_and_impute(df, train_end_mjd, keep_nonconverged=False):
+    """Impute non-detections with threshold/2 (where threshold = 0.5 * min_flux)."""
     n0 = len(df)
-    ok = pd.Series(True, index=df.index)
-    reasons = {}
+    reasons = {"n_raw": n0}
 
-    def apply(name, mask):
-        nonlocal ok
-        reasons[name] = int((ok & ~mask).sum())
-        ok &= mask
+    # 1. Hard drops: only drop extreme outliers or failed fits, not non-detections
+    keep = df["flux"].isna() | df["flux"].le(FLUX_CAP)
+    reasons["flux_above_cap"] = int((~keep).sum())
 
-    apply("ts_lt_4_or_missing", df["ts"].ge(TS_MIN))
-    apply("flux_not_positive", df["flux"].gt(0))
-    apply("flux_error_not_finite", np.isfinite(df["flux_error"]))
-    apply("flux_above_cap", df["flux"].le(FLUX_CAP))
     if not keep_nonconverged and "fit_convergence" in df:
-        apply("fit_not_converged", df["fit_convergence"].fillna(0).eq(0))
-    reasons["n_raw"] = n0
-    reasons["n_kept"] = int(ok.sum())
-    return df[ok].copy().reset_index(drop=True), reasons
+        conv = df["fit_convergence"].fillna(0).eq(0)
+        reasons["fit_not_converged"] = int((keep & ~conv).sum())
+        keep &= conv
+
+    df = df[keep].copy().reset_index(drop=True)
+
+    # 2. Identify valid detections vs. non-detections
+    is_valid = (
+        df["ts"].ge(TS_MIN)
+        & df["flux"].gt(0)
+        & df["flux_error"].gt(0)
+        & np.isfinite(df["flux"])
+        & np.isfinite(df["flux_error"])
+    )
+
+    # Compute minimum valid flux from training period only (avoids data leakage)
+    train_valid_flux = df.loc[is_valid & (df["time_MJD"] < train_end_mjd), "flux"]
+    if train_valid_flux.empty:
+        train_valid_flux = df.loc[is_valid, "flux"]
+
+    min_flux = float(train_valid_flux.min()) if not train_valid_flux.empty else np.nan
+    threshold = 0.5 * min_flux
+    fill_val = threshold  # i.e. 0.5 * min_flux
+
+    # 3. Impute non-detections instead of discarding them
+    non_det = ~is_valid
+    df["is_imputed"] = non_det
+    df.loc[non_det, "flux"] = fill_val
+    df.loc[non_det, "flux_error"] = fill_val  # standard proxy error for upper-limit fills
+
+    reasons.update(
+        n_kept=len(df),
+        n_imputed=int(non_det.sum()),
+        min_valid_flux=min_flux,
+        imputed_flux_val=fill_val,
+    )
+    return df, reasons
 
 
 def quiescent_flux(df, train_end_mjd):
@@ -85,23 +112,25 @@ def quiescent_flux(df, train_end_mjd):
 
 
 def process_source(path, train_end_mjd, keep_nonconverged=False):
-    # filename: <source>_<cadence>_<flux_type>_<index_type>_ts<N>.json
     source = Path(path).stem.rsplit("_", 4)[0]
     df = parse_raw(path)
-    # bin width check on the RAW bins (before cuts): smallest spacing between
-    # time stamps should be ~3 days for 3-day bins
     raw_min_gap = float(df["time_MJD"].diff().min())
-    clean, reasons = quality_cuts(df, keep_nonconverged)
+
+    clean, reasons = clean_and_impute(df, train_end_mjd, keep_nonconverged)
     clean.insert(0, "source", source)
     clean["gap_days"] = clean["time_MJD"].diff()
+
     fq = quiescent_flux(clean, train_end_mjd)
     clean["F_q"] = fq
     clean["flux_norm"] = clean["flux"] / fq
     clean["flux_error_norm"] = clean["flux_error"] / fq
-    # sanity check: raw_min_gap_days should be ~3.0 for 3-day bins
-    # (median_gap_days can be larger because cuts leave gaps)
-    reasons.update(source=source, F_q=fq, raw_min_gap_days=raw_min_gap,
-                   median_gap_days=float(clean["gap_days"].median()))
+
+    reasons.update(
+        source=source,
+        F_q=fq,
+        raw_min_gap_days=raw_min_gap,
+        median_gap_days=float(clean["gap_days"].median()),
+    )
     return clean, reasons
 
 

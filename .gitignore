@@ -226,3 +226,7 @@ test.pydata/
 source_file
 notes.txt
 data
+
+cleaned/cleaned_min300.csv
+cleaned/selected_sources.csv
+
