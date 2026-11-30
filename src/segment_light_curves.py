@@ -15,10 +15,11 @@ COLUMNS = ["source", "method", "start_MJD", "end_MJD", "n_obs", "mean_flux",
 
 
 def read_observations(path):
+    """Read all observations (both measured detections and constant-imputed bins)."""
     columns = ["source", "time_MJD", "ts", "flux", "flux_error"]
-    df = pd.read_csv(path, usecols=columns)
-    df = df.replace([np.inf, -np.inf], np.nan).dropna(subset=columns[:-1])
-    return df[(df["ts"] >= 4) & (df["flux"] > 0)]
+    df = pd.read_csv(path, usecols=lambda c: c in columns)
+    df = df.replace([np.inf, -np.inf], np.nan).dropna(subset=["source", "time_MJD", "flux", "flux_error"])
+    return df[(df["flux"] > 0) & (df["flux_error"] > 0)]
 
 
 def segment(method, time, flux, error, args):
@@ -45,7 +46,6 @@ def segment(method, time, flux, error, args):
 
         cost = method.removeprefix("pelt-")
         data = np.column_stack((signal, np.ones(n), days)) if cost == "linear" else signal
-        # Keep covariance regularization and suppress its repeated version notice.
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message=r"New behaviour in v1\.1\.5:.*",
                                     category=UserWarning, module=r"ruptures\.costs\.costnormal")
@@ -67,7 +67,6 @@ def segment(method, time, flux, error, args):
         from hmmlearn.hmm import GaussianHMM
 
         values = signal[:, None]
-        # Give each transition a small pseudocount, including from unused states.
         hmm = GaussianHMM(n_components=args.hmm_states, transmat_prior=1.01,
                           n_iter=200, random_state=0).fit(values)
         order = np.argsort(hmm.means_[:, 0])
@@ -157,25 +156,24 @@ def main():
             ap.error(f"unknown mode {mode!r}. Choose from {', '.join([*METHODS, *mode_groups])}")
         methods.update(dict.fromkeys(mode_groups.get(mode, [mode])))
 
-    detections = read_observations(args.input_csv)
-    detections = detections[detections["flux_error"] > 0]
+    observations = read_observations(args.input_csv)
     if args.out is None:
         args.out = Path("cleaned/segmentation")
         if args.train_end_mjd is not None:
             args.out /= "training"
     if args.train_end_mjd is not None:
-        detections = detections[detections["time_MJD"] < args.train_end_mjd]
+        observations = observations[observations["time_MJD"] < args.train_end_mjd]
 
     args.out.mkdir(parents=True, exist_ok=True)
     rows = {method: [] for method in methods}
     plot_tag = "_".join(methods)
     fitted = 0
-    for source, observations in detections.groupby("source", sort=False):
+    for source, source_obs in observations.groupby("source", sort=False):
         if args.limit is not None and fitted >= args.limit:
             break
-        if len(observations) < 2:
+        if len(source_obs) < 2:
             continue
-        time, flux, error = observations.sort_values("time_MJD")[
+        time, flux, error = source_obs.sort_values("time_MJD")[
             ["time_MJD", "flux", "flux_error"]
         ].to_numpy(dtype=float).T
         fits = {}
