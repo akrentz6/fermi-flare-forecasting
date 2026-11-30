@@ -55,14 +55,14 @@ def parse_raw(path):
 
 
 def clean_and_impute(df, train_end_mjd, keep_nonconverged=False):
-    """Impute non-detections with threshold/2 (where threshold = 0.5 * min_flux)."""
+    """Drop invalid detections; impute only true low-TS non-detections (ts < TS_MIN)."""
     for col in ("ts", "flux", "flux_error"):
         if col not in df:
             df[col] = np.nan
     n0 = len(df)
     reasons = {"n_raw": n0}
 
-    # 1. Hard drops: only drop extreme outliers or failed fits, not non-detections
+    # 1. Hard drops: outliers, failed fits, missing TS, or corrupted high-TS rows
     keep = df["flux"].isna() | df["flux"].le(FLUX_CAP)
     reasons["flux_above_cap"] = int((~keep).sum())
 
@@ -71,35 +71,41 @@ def clean_and_impute(df, train_end_mjd, keep_nonconverged=False):
         reasons["fit_not_converged"] = int((keep & ~conv).sum())
         keep &= conv
 
-    df = df[keep].copy().reset_index(drop=True)
+    has_ts = np.isfinite(df["ts"])
+    reasons["missing_ts"] = int((keep & ~has_ts).sum())
+    keep &= has_ts
 
-    # 2. Identify valid detections vs. non-detections
-    is_valid = (
-        df["ts"].ge(TS_MIN)
-        & df["flux"].gt(0)
+    is_detection = df["ts"].ge(TS_MIN)
+    valid_det_values = (
+        df["flux"].gt(0)
         & df["flux_error"].gt(0)
         & np.isfinite(df["flux"])
         & np.isfinite(df["flux_error"])
     )
+    corrupted_det = is_detection & ~valid_det_values
+    reasons["corrupted_detection"] = int((keep & corrupted_det).sum())
+    keep &= ~corrupted_det
 
-    # Compute minimum valid flux from training period only (avoids data leakage)
+    df = df[keep].copy().reset_index(drop=True)
+
+    # 2. Compute minimum valid flux from training-period detections (ts >= TS_MIN)
+    is_valid = df["ts"].ge(TS_MIN)
     train_valid_flux = df.loc[is_valid & (df["time_MJD"] < train_end_mjd), "flux"]
     if train_valid_flux.empty:
         train_valid_flux = df.loc[is_valid, "flux"]
 
     min_flux = float(train_valid_flux.min()) if not train_valid_flux.empty else np.nan
-    threshold = 0.5 * min_flux
-    fill_val = threshold  # i.e. 0.5 * min_flux
+    fill_val = 0.5 * min_flux
 
-    # 3. Impute non-detections instead of discarding them
-    non_det = ~is_valid
-    df["is_imputed"] = non_det
-    df.loc[non_det, "flux"] = fill_val
-    df.loc[non_det, "flux_error"] = fill_val  # standard proxy error for upper-limit fills
+    # 3. Impute ONLY where test statistic is too small (ts < TS_MIN)
+    low_ts = ~is_valid
+    df["is_imputed"] = low_ts
+    df.loc[low_ts, "flux"] = fill_val
+    df.loc[low_ts, "flux_error"] = fill_val
 
     reasons.update(
         n_kept=len(df),
-        n_imputed=int(non_det.sum()),
+        n_imputed=int(low_ts.sum()),
         min_valid_flux=min_flux,
         imputed_flux_val=fill_val,
     )
