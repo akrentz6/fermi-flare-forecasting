@@ -26,51 +26,43 @@ for the shared snapshot (downloaded 17 November 2026).
 Python 3.13 with the packages in `requirements.txt`. Run from the repo root.
 
 1. Install packages: `python -m pip install -r requirements.txt`
-2. Source list (already provided as `sources.txt`; to rebuild, download
-   `gll_psc_v27.fit` from the 4FGL-DR2 catalogue page):
-   `python src\make_source_list.py gll_psc_v27.fit sources.txt`
-3. Download raw light curves into `data\raw` (about 1-2 hours; safe to stop and
-   rerun): `python src\download_lcr.py sources.txt --out data\raw`
-   Use `--limit 3` for a quick test.
-4. Clean and normalise: `python src\clean_lcr.py data\raw data\processed`
-5. Summarise across sources:
-   `python src\summarise_report.py data\processed\quality_report.csv`
-6. Segment the combined cleaned light curves:
-   `python src/segment_light_curves.py cleaned/cleaned_min300.csv --mode all --plots 10`
-7. Fit training-only segments and classify flares:
+## Data Setup Pipeline (`setup_data.py`)
 
-   ```sh
-   python src/segment_light_curves.py cleaned/cleaned_min300.csv --mode all --train-end-mjd 59910
-   python src/classify_flares.py --train-end-mjd 59910
-   ```
+Automates the end-to-end download and preprocessing of Fermi-LAT Light Curve Repository (LCR) data into a single cleaned dataset:
 
-   The classifier uses the same raw-flux threshold for all six methods and the
-   observed-bin reference. It estimates the threshold from observations before
-   MJD 59910 by taking the larger of the 70th percentile and the mean plus three
-   population standard deviations of the lowest 40% of training fluxes (rounded
-   down to a whole number of observations, with at least one).
+* **0. Catalog Download:** Creates the required directories (`data/`, `data/raw/`, `data/processed/`, `cleaned/`) and downloads the Fermi 10-year source catalog (`gll_psc_v27.fit`) if not already present.
+* **1. Source Extraction (`make_source_list.py`):** Parses the FITS catalog to generate a list of target sources in `data/sources.txt`.
+* **2. Light Curve Download (`download_lcr.py`):** Fetches raw JSON light curves for each source into `data/raw/`.
+* **3. Cleaning & Normalization (`clean_lcr.py`):** Applies quality cuts, normalizes fluxes using the training window (`MJD < 59910`), and outputs per-source CSVs plus `quality_report.csv` in `data/processed/`.
+* **4. Dataset Merging (`combine_selected.py`):** Filters for sources with at least 300 detections and combines them into `cleaned/cleaned_min300.csv`.
 
-   Join continuous above-threshold intervals first, keep runs of at least nine
-   days, then merge qualifying events separated by at most nine days. Spacing
-   greater than nine days between observation centres breaks coverage and
-   prevents merging across that gap. Events are identified separately on each
-   side of the cutoff. Training labels use training-only fits. Held-out labels
-   use the full-series fits for retrospective evaluation.
-   Use `--help` to change the cutoff, threshold parameters,
-   timing rules, and plot count.
+The classifier uses the same raw-flux threshold for all six methods and the
+observed-bin reference. It estimates the threshold from observations before
+MJD 59910 by taking the larger of the 70th percentile and the mean plus three
+population standard deviations of the lowest 40% of training fluxes (rounded
+down to a whole number of observations, with at least one).
 
-   Under `cleaned/flares/`, the classifier saves an event CSV per method,
-   observation labels, a sensitivity CSV, and comparison plots. Observation
-   labels mark membership in the final merged event, with blanks where no
-   classification is available. The `reference/` directory contains separate
-   outputs for the original 3-day observation bins. This baseline is for
-   comparison only. The sensitivity CSV reports flare counts, changes against
-   the configured definition, and onset MJDs. The two alternatives vary the
-   quantile and quiet fraction by five percentage points and the sigma
-   multiplier by 0.5 in each direction, within their valid ranges.
+Join continuous above-threshold intervals first, keep runs of at least nine
+days, then merge qualifying events separated by at most nine days. Spacing
+greater than nine days between observation centres breaks coverage and
+prevents merging across that gap. Events are identified separately on each
+side of the cutoff. Training labels use training-only fits. Held-out labels
+use the full-series fits for retrospective evaluation.
+Use `--help` to change the cutoff, threshold parameters,
+timing rules, and plot count.
 
-   The threshold is an exploratory definition of a flare. Fix the definition
-   independently of forecasting performance and interpret it descriptively.
+Under `cleaned/flares/`, the classifier saves an event CSV per method,
+observation labels, a sensitivity CSV, and comparison plots. Observation
+labels mark membership in the final merged event, with blanks where no
+classification is available. The `reference/` directory contains separate
+outputs for the original 3-day observation bins. This baseline is for
+comparison only. The sensitivity CSV reports flare counts, changes against
+the configured definition, and onset MJDs. The two alternatives vary the
+quantile and quiet fraction by five percentage points and the sigma
+multiplier by 0.5 in each direction, within their valid ranges.
+
+The threshold is an exploratory definition of a flare. Fix the definition
+independently of forecasting performance and interpret it descriptively.
 
 ## Scripts
 | Script | Purpose |
