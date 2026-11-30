@@ -26,7 +26,7 @@ for the shared snapshot (downloaded 17 November 2026).
 Python 3.13 with the packages in `requirements.txt`. Run from the repo root.
 
 1. Install packages: `python -m pip install -r requirements.txt`
-## Data Setup Pipeline (`setup_data.py`)
+## Data Setup Pipeline (`install_dataset.py`)
 
 Automates the end-to-end download and preprocessing of Fermi-LAT Light Curve Repository (LCR) data into a single cleaned dataset:
 
