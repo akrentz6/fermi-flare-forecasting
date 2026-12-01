@@ -4,8 +4,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from matplotlib.collections import LineCollection
-from matplotlib.figure import Figure
 
 from segment_light_curves import METHODS, read_observations
 
@@ -36,8 +34,11 @@ def read_segments(directory, methods, train_end=None):
 
 def fitted_lines(rows, time, source, method, period):
     """Recover line centres from segment membership in the fitted observations."""
-    rows = rows.sort_values("start_MJD", kind="stable")
-    start, end, level = rows[["start_MJD", "end_MJD", "fitted_flux"]].to_numpy().T
+    if not rows["start_MJD"].is_monotonic_increasing:
+        rows = rows.sort_values("start_MJD", kind="stable")
+    start = rows["start_MJD"].to_numpy()
+    end = rows["end_MJD"].to_numpy()
+    level = rows["fitted_flux"].to_numpy()
     counts = rows["n_obs"].to_numpy(dtype=int)
     stops = counts.cumsum()
     if (not len(time) or (counts <= 0).any() or stops[-1] != len(time) or
@@ -73,15 +74,6 @@ def coverage(time, lower, upper, gap_days):
     return list(zip(start, end))
 
 
-def clip_to_block(intervals, start, end):
-    left = np.searchsorted(intervals[:, 1], start, side="right")
-    right = np.searchsorted(intervals[:, 0], end, side="left")
-    clipped = intervals[left:right].copy()
-    clipped[:, 0] = np.maximum(clipped[:, 0], start)
-    clipped[:, 1] = np.minimum(clipped[:, 1], end)
-    return clipped
-
-
 def above_threshold(lines, level):
     start, end, initial, slope = lines.T
     final = initial + slope * (end - start)
@@ -109,14 +101,25 @@ def join_intervals(intervals, max_gap):
 def flare_events(lines, level, blocks, min_days, merge_days):
     active = above_threshold(lines, level)
     events = []
-    for start, end in blocks:
-        runs = join_intervals(clip_to_block(active, start, end), 0)
+    if not len(active) or not blocks:
+        return events
+    starts, ends = np.asarray(blocks).T
+    left = np.searchsorted(active[:, 1], starts, side="right")
+    right = np.searchsorted(active[:, 0], ends, side="left")
+    for k in np.flatnonzero((left < right) & (ends - starts >= min_days - TIME_TOL)):
+        clipped = active[left[k]:right[k]].copy()
+        clipped[:, 0] = np.maximum(clipped[:, 0], starts[k])
+        clipped[:, 1] = np.minimum(clipped[:, 1], ends[k])
+        runs = join_intervals(clipped, 0)
         qualifying = [(lo, hi) for lo, hi in runs if hi - lo >= min_days - TIME_TOL]
         events.extend(join_intervals(qualifying, merge_days))
     return events
 
 
 def plot_comparison(source, time, flux, error, level, cutoff, methods, panels, path, dpi):
+    from matplotlib.collections import LineCollection
+    from matplotlib.figure import Figure
+
     fig = Figure(figsize=(11, 2 * len(methods)), layout="constrained")
     axes = fig.subplots(len(methods), sharex=True, sharey=True)
     fig.suptitle(source)
@@ -169,7 +172,6 @@ def classify(args, methods, full, training):
     plotted = 0
     for source, obs in observations.groupby("source", sort=False):
         time, flux, error = obs[["time_MJD", "flux", "flux_error"]].to_numpy().T
-        fit_times = time[error > 0]
         split = np.searchsorted(time, args.train_end_mjd)
         if split == 0:
             continue
@@ -179,8 +181,8 @@ def classify(args, methods, full, training):
         panels = {name: [] for name in names}
         for period, subset, lower, upper, fits, fit_time in (
             ("training", slice(None, split), -np.inf, args.train_end_mjd,
-             training, fit_times[fit_times < args.train_end_mjd]),
-            ("held_out", slice(split, None), args.train_end_mjd, np.inf, full, fit_times),
+             training, time[:split]),
+            ("held_out", slice(split, None), args.train_end_mjd, np.inf, full, time),
         ):
             times, values = time[subset], flux[subset]
             if not len(times):
@@ -193,26 +195,19 @@ def classify(args, methods, full, training):
                 rows = fits[method].get(source)
                 if rows is not None:
                     lines_by_method[method] = fitted_lines(rows, fit_time, source, method, period)
-            observed_blocks = coverage(times, lower, upper, args.gap_days)
-            fitted_blocks = coverage(fit_time[(fit_time >= lower) & (fit_time < upper)],
-                                     lower, upper, args.gap_days)
+            # read_observations keeps only positive-error bins, so all methods share coverage.
+            blocks = coverage(times, lower, upper, args.gap_days)
             for name, lines in lines_by_method.items():
-                blocks = observed_blocks if name == REFERENCE else fitted_blocks
-                if not blocks:
-                    continue
                 results = [flare_events(lines, level, blocks, args.min_days, args.merge_days)
                            for level in levels]
                 events = results[0]
-                covered = np.zeros(len(times), dtype=bool)
-                for start, end in blocks:
-                    covered |= (times >= start) & (times <= end)
                 labels = np.zeros(len(times), dtype=np.int8)
                 for start, end in events:
                     first = np.searchsorted(times, start, side="left")
                     last = np.searchsorted(times, end, side="right")
                     labels[first:last] = 1
                     event_rows[name].append((source, period, start, end, end - start, levels[0]))
-                observations.loc[obs.index[subset][covered], name] = labels[covered]
+                observations.loc[obs.index[subset], name] = labels
                 for scenario, level, alternatives in zip(scenarios, levels, results):
                     onsets = "|".join(f"{start:.6f}" for start, _ in alternatives)
                     sensitivity.append((source, name, period, *scenario, level, len(alternatives),

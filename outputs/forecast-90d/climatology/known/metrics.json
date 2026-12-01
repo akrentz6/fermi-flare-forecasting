@@ -1,0 +1,228 @@
+{
+  "climatology": {
+    "pooled": {
+      "brier": 0.11318636495184237,
+      "brier_skill": 0.0,
+      "log_loss": 0.3774567399362909,
+      "average_precision": 0.21005389384257406,
+      "prevalence": 0.1326543286548255,
+      "roc_auc": 0.6622845075354655
+    },
+    "source_balanced": {
+      "brier": 0.07469565769501581,
+      "brier_skill": 0.0,
+      "log_loss": 0.27750706267923636,
+      "average_precision": 0.13213279900581892,
+      "prevalence": 0.07787058895376395,
+      "roc_auc": 0.652691471286731
+    },
+    "source_bootstrap_95": {
+      "brier": [
+        0.09760008055062265,
+        0.12920141622436435
+      ],
+      "paired_brier_difference": [
+        0.0,
+        0.0
+      ],
+      "paired_brier_skill": [
+        0.0,
+        0.0
+      ]
+    },
+    "alerts": {
+      "threshold": 0.047552079497939964,
+      "budget_false_alerts_per_source_year": 1.0,
+      "calibration": {
+        "sources": 373,
+        "monitored_source_years": 1080.1478439425052,
+        "eligible_onsets": 413,
+        "distinct_onsets_warned": 35,
+        "episodes": 528,
+        "false_alerts_per_source_year": 0.4564190011254068,
+        "lead_days": [
+          52.5,
+          3.0,
+          31.5,
+          70.5,
+          88.5,
+          43.5,
+          76.5,
+          25.5,
+          76.5,
+          49.5,
+          16.5,
+          66.0,
+          4.5,
+          22.5,
+          22.5,
+          40.5,
+          34.5,
+          34.5,
+          79.5,
+          13.5,
+          25.5,
+          40.5,
+          19.5,
+          49.5,
+          27.0,
+          25.5,
+          58.5,
+          58.5,
+          4.5,
+          45.0,
+          64.5,
+          1.5,
+          34.5,
+          67.5,
+          51.0
+        ],
+        "fraction_warned_7d": 0.07506053268765134
+      },
+      "test": {
+        "sources": 372,
+        "monitored_source_years": 1353.075975359343,
+        "eligible_onsets": 429,
+        "distinct_onsets_warned": 20,
+        "episodes": 697,
+        "false_alerts_per_source_year": 0.5003414533468499,
+        "lead_days": [
+          79.5,
+          61.5,
+          46.5,
+          40.5,
+          82.5,
+          43.5,
+          22.5,
+          13.5,
+          52.5,
+          79.5,
+          73.5,
+          22.5,
+          16.5,
+          16.5,
+          10.5,
+          55.5,
+          40.5,
+          52.5,
+          64.5,
+          6.0
+        ],
+        "fraction_warned_7d": 0.04428904428904429
+      }
+    }
+  },
+  "pooled": {
+    "pooled": {
+      "brier": 0.11510826287192746,
+      "brier_skill": -0.01697994207078568,
+      "log_loss": 0.3916171034600555,
+      "average_precision": 0.1326543286548255,
+      "prevalence": 0.1326543286548255,
+      "roc_auc": 0.5
+    },
+    "source_balanced": {
+      "brier": 0.0756423979541668,
+      "brier_skill": -0.01267463582711259,
+      "log_loss": 0.2920790915552248,
+      "average_precision": 0.07787058895375723,
+      "prevalence": 0.07787058895376395,
+      "roc_auc": 0.5
+    },
+    "source_bootstrap_95": {
+      "brier": [
+        0.09915694828478748,
+        0.13187107941994544
+      ],
+      "paired_brier_difference": [
+        -0.0028476221396797246,
+        0.00618855903688479
+      ],
+      "paired_brier_skill": [
+        -0.05742794004690295,
+        0.025967139080662546
+      ]
+    },
+    "alerts": {
+      "threshold": 0.1398031137239435,
+      "budget_false_alerts_per_source_year": 1.0,
+      "calibration": {
+        "sources": 373,
+        "monitored_source_years": 1080.1478439425052,
+        "eligible_onsets": 413,
+        "distinct_onsets_warned": 35,
+        "episodes": 566,
+        "false_alerts_per_source_year": 0.4915993703805091,
+        "lead_days": [
+          52.5,
+          3.0,
+          31.5,
+          70.5,
+          88.5,
+          43.5,
+          76.5,
+          25.5,
+          76.5,
+          49.5,
+          16.5,
+          66.0,
+          4.5,
+          22.5,
+          22.5,
+          40.5,
+          34.5,
+          34.5,
+          79.5,
+          13.5,
+          25.5,
+          40.5,
+          19.5,
+          49.5,
+          27.0,
+          25.5,
+          58.5,
+          58.5,
+          4.5,
+          45.0,
+          64.5,
+          1.5,
+          34.5,
+          67.5,
+          51.0
+        ],
+        "fraction_warned_7d": 0.07506053268765134
+      },
+      "test": {
+        "sources": 372,
+        "monitored_source_years": 1353.075975359343,
+        "eligible_onsets": 429,
+        "distinct_onsets_warned": 20,
+        "episodes": 737,
+        "false_alerts_per_source_year": 0.5299037253318927,
+        "lead_days": [
+          79.5,
+          61.5,
+          46.5,
+          40.5,
+          82.5,
+          43.5,
+          22.5,
+          13.5,
+          52.5,
+          79.5,
+          73.5,
+          22.5,
+          16.5,
+          16.5,
+          10.5,
+          55.5,
+          40.5,
+          52.5,
+          64.5,
+          6.0
+        ],
+        "fraction_warned_7d": 0.04428904428904429
+      }
+    }
+  }
+}

@@ -1,121 +1,121 @@
 matching_mode,tolerance_days,method_a,method_b,n_matched_events,median_error_days,mean_error_days,p90_error_days,max_error_days,pct_matches_same_gap_only
-gap_aware,3.0,Bayesian Blocks,HMM,3076,0.0,0.4886215864759428,3.0,3.0,0.0
-gap_aware,3.0,Bayesian Blocks,PELT-RBF,696,0.0,0.41810344827586204,3.0,3.0,0.0
-gap_aware,3.0,Bayesian Blocks,PELT-linear,1230,0.0,0.4097560975609756,3.0,3.0,0.0
-gap_aware,3.0,Bayesian Blocks,PELT-normal,2502,0.0,0.5071942446043165,3.0,3.0,0.0
-gap_aware,3.0,Bayesian Blocks,Window,262,0.0,0.767175572519084,3.0,3.0,0.0
-gap_aware,3.0,PELT-RBF,HMM,454,0.0,0.5154185022026432,3.0,3.0,0.0
-gap_aware,3.0,PELT-RBF,PELT-normal,628,0.0,0.30095541401273884,0.9000000000002046,3.0,0.0
-gap_aware,3.0,PELT-RBF,Window,105,0.0,0.6285714285714286,3.0,3.0,0.0
-gap_aware,3.0,PELT-linear,HMM,1021,0.0,0.4701273261508325,3.0,3.0,0.0
-gap_aware,3.0,PELT-linear,PELT-RBF,211,0.0,0.6113744075829384,3.0,3.0,0.0
-gap_aware,3.0,PELT-linear,PELT-normal,873,0.0,0.5670103092783505,3.0,3.0,0.0
-gap_aware,3.0,PELT-linear,Window,165,0.0,0.7090909090909091,3.0,3.0,0.0
-gap_aware,3.0,PELT-normal,HMM,2246,0.0,0.43811219946571683,3.0,3.0,0.0
-gap_aware,3.0,PELT-normal,Window,252,0.0,0.5357142857142857,3.0,3.0,0.0
-gap_aware,3.0,Window,HMM,246,0.0,0.45121951219512196,3.0,3.0,0.0
-gap_aware,9.0,Bayesian Blocks,HMM,3682,0.0,1.5692558392178164,6.0,9.0,0.0
-gap_aware,9.0,Bayesian Blocks,PELT-RBF,800,0.0,1.27875,6.0,9.0,0.0
-gap_aware,9.0,Bayesian Blocks,PELT-linear,1389,0.0,1.1609071274298055,6.0,9.0,0.0
-gap_aware,9.0,Bayesian Blocks,PELT-normal,2935,0.0,1.4616695059625213,6.0,9.0,0.0
-gap_aware,9.0,Bayesian Blocks,Window,341,0.0,2.2434017595307916,7.5,9.0,0.0
-gap_aware,9.0,PELT-RBF,HMM,567,0.0,1.8148148148148149,6.0,9.0,0.0
-gap_aware,9.0,PELT-RBF,PELT-normal,717,0.0,1.110878661087866,6.0,9.0,0.0
-gap_aware,9.0,PELT-RBF,Window,134,0.0,2.014925373134328,6.0,9.0,0.0
-gap_aware,9.0,PELT-linear,HMM,1283,0.0,1.7583787996882307,6.0,9.0,0.0
-gap_aware,9.0,PELT-linear,PELT-RBF,268,0.0,1.8973880597014925,6.0,9.0,0.0
-gap_aware,9.0,PELT-linear,PELT-normal,1139,0.0,2.116330114135206,7.5,9.0,0.0
-gap_aware,9.0,PELT-linear,Window,237,0.0,2.6392405063291138,9.0,9.0,0.0
-gap_aware,9.0,PELT-normal,HMM,2660,0.0,1.4560150375939849,6.0,9.0,0.0
-gap_aware,9.0,PELT-normal,Window,324,0.0,1.9861111111111112,6.0,9.0,0.0
-gap_aware,9.0,Window,HMM,314,0.0,1.89171974522293,7.049999999999983,9.0,0.0
-gap_aware,30.0,Bayesian Blocks,HMM,4436,0.0,4.776600541027953,16.5,30.0,0.0
-gap_aware,30.0,Bayesian Blocks,PELT-RBF,959,0.0,4.06830031282586,15.0,30.0,0.0
-gap_aware,30.0,Bayesian Blocks,PELT-linear,1735,0.0,4.602881844380404,18.0,30.0,0.0
-gap_aware,30.0,Bayesian Blocks,PELT-normal,3518,0.0,4.248862990335418,15.0,30.0,0.0
-gap_aware,30.0,Bayesian Blocks,Window,453,3.0,6.178807947019868,18.0,30.0,0.0
-gap_aware,30.0,PELT-RBF,HMM,719,0.0,5.388734353268428,18.0,30.0,0.0
-gap_aware,30.0,PELT-RBF,PELT-normal,886,0.0,4.699774266365688,19.5,30.0,0.0
-gap_aware,30.0,PELT-RBF,Window,205,3.0,7.902439024390244,24.0,30.0,0.0
-gap_aware,30.0,PELT-linear,HMM,1807,3.0,6.777808522412839,21.0,30.0,0.0
-gap_aware,30.0,PELT-linear,PELT-RBF,409,3.0,8.09046454767726,24.0,30.0,0.0
-gap_aware,30.0,PELT-linear,PELT-normal,1704,3.0,7.611795774647887,21.0,30.0,0.0
-gap_aware,30.0,PELT-linear,Window,393,6.0,9.01526717557252,24.0,30.0,0.0
-gap_aware,30.0,PELT-normal,HMM,3355,0.0,5.091952309985097,18.0,30.0,0.0
-gap_aware,30.0,PELT-normal,Window,483,3.0,7.565217391304348,22.200000000000017,30.0,0.0
-gap_aware,30.0,Window,HMM,467,3.0,7.230192719486081,21.0,30.0,0.0
-gap_aware,60.0,Bayesian Blocks,HMM,4869,3.0,9.319162045594577,33.0,60.0,0.0
-gap_aware,60.0,Bayesian Blocks,PELT-RBF,1017,0.0,6.371681415929204,21.599999999999966,60.0,0.0
-gap_aware,60.0,Bayesian Blocks,PELT-linear,1893,0.0,7.869255150554675,27.0,60.0,0.0
-gap_aware,60.0,Bayesian Blocks,PELT-normal,3828,0.0,7.506661442006269,27.0,60.0,0.0
-gap_aware,60.0,Bayesian Blocks,Window,493,3.0,9.024340770791076,27.0,60.0,0.0
-gap_aware,60.0,PELT-RBF,HMM,806,3.0,9.720223325062035,33.0,60.0,0.0
-gap_aware,60.0,PELT-RBF,PELT-normal,962,0.0,7.908523908523908,27.0,60.0,0.0
-gap_aware,60.0,PELT-RBF,Window,241,6.0,13.37551867219917,39.0,60.0,0.0
-gap_aware,60.0,PELT-linear,HMM,2096,6.0,12.412213740458014,39.0,60.0,0.0
-gap_aware,60.0,PELT-linear,PELT-RBF,503,7.5,14.979125248508947,43.5,60.0,0.0
-gap_aware,60.0,PELT-linear,PELT-normal,1955,6.0,12.63222506393862,36.900000000000205,60.0,0.0
-gap_aware,60.0,PELT-linear,Window,465,9.0,14.245161290322581,39.0,60.0,0.0
-gap_aware,60.0,PELT-normal,HMM,3756,0.0,9.487220447284345,33.0,60.0,0.0
-gap_aware,60.0,PELT-normal,Window,526,6.0,10.365969581749049,30.0,60.0,0.0
-gap_aware,60.0,Window,HMM,530,6.0,11.21320754716981,33.0,60.0,0.0
-time_tolerance,3.0,Bayesian Blocks,HMM,3076,0.0,0.4886215864759428,3.0,3.0,0.0
-time_tolerance,3.0,Bayesian Blocks,PELT-RBF,696,0.0,0.41810344827586204,3.0,3.0,0.0
-time_tolerance,3.0,Bayesian Blocks,PELT-linear,1230,0.0,0.4097560975609756,3.0,3.0,0.0
-time_tolerance,3.0,Bayesian Blocks,PELT-normal,2502,0.0,0.5071942446043165,3.0,3.0,0.0
-time_tolerance,3.0,Bayesian Blocks,Window,262,0.0,0.767175572519084,3.0,3.0,0.0
-time_tolerance,3.0,PELT-RBF,HMM,454,0.0,0.5154185022026432,3.0,3.0,0.0
-time_tolerance,3.0,PELT-RBF,PELT-normal,628,0.0,0.30095541401273884,0.9000000000002046,3.0,0.0
-time_tolerance,3.0,PELT-RBF,Window,105,0.0,0.6285714285714286,3.0,3.0,0.0
-time_tolerance,3.0,PELT-linear,HMM,1021,0.0,0.4701273261508325,3.0,3.0,0.0
-time_tolerance,3.0,PELT-linear,PELT-RBF,211,0.0,0.6113744075829384,3.0,3.0,0.0
-time_tolerance,3.0,PELT-linear,PELT-normal,873,0.0,0.5670103092783505,3.0,3.0,0.0
-time_tolerance,3.0,PELT-linear,Window,165,0.0,0.7090909090909091,3.0,3.0,0.0
-time_tolerance,3.0,PELT-normal,HMM,2246,0.0,0.43811219946571683,3.0,3.0,0.0
-time_tolerance,3.0,PELT-normal,Window,252,0.0,0.5357142857142857,3.0,3.0,0.0
-time_tolerance,3.0,Window,HMM,246,0.0,0.45121951219512196,3.0,3.0,0.0
-time_tolerance,9.0,Bayesian Blocks,HMM,3682,0.0,1.5692558392178164,6.0,9.0,0.0
-time_tolerance,9.0,Bayesian Blocks,PELT-RBF,800,0.0,1.27875,6.0,9.0,0.0
-time_tolerance,9.0,Bayesian Blocks,PELT-linear,1389,0.0,1.1609071274298055,6.0,9.0,0.0
-time_tolerance,9.0,Bayesian Blocks,PELT-normal,2935,0.0,1.4616695059625213,6.0,9.0,0.0
-time_tolerance,9.0,Bayesian Blocks,Window,341,0.0,2.2434017595307916,7.5,9.0,0.0
-time_tolerance,9.0,PELT-RBF,HMM,567,0.0,1.8148148148148149,6.0,9.0,0.0
-time_tolerance,9.0,PELT-RBF,PELT-normal,717,0.0,1.110878661087866,6.0,9.0,0.0
-time_tolerance,9.0,PELT-RBF,Window,134,0.0,2.014925373134328,6.0,9.0,0.0
-time_tolerance,9.0,PELT-linear,HMM,1283,0.0,1.7583787996882307,6.0,9.0,0.0
-time_tolerance,9.0,PELT-linear,PELT-RBF,268,0.0,1.8973880597014925,6.0,9.0,0.0
-time_tolerance,9.0,PELT-linear,PELT-normal,1139,0.0,2.116330114135206,7.5,9.0,0.0
-time_tolerance,9.0,PELT-linear,Window,237,0.0,2.6392405063291138,9.0,9.0,0.0
-time_tolerance,9.0,PELT-normal,HMM,2660,0.0,1.4560150375939849,6.0,9.0,0.0
-time_tolerance,9.0,PELT-normal,Window,324,0.0,1.9861111111111112,6.0,9.0,0.0
-time_tolerance,9.0,Window,HMM,314,0.0,1.89171974522293,7.049999999999983,9.0,0.0
-time_tolerance,30.0,Bayesian Blocks,HMM,4436,0.0,4.776600541027953,16.5,30.0,0.0
-time_tolerance,30.0,Bayesian Blocks,PELT-RBF,959,0.0,4.06830031282586,15.0,30.0,0.0
-time_tolerance,30.0,Bayesian Blocks,PELT-linear,1735,0.0,4.602881844380404,18.0,30.0,0.0
-time_tolerance,30.0,Bayesian Blocks,PELT-normal,3518,0.0,4.248862990335418,15.0,30.0,0.0
-time_tolerance,30.0,Bayesian Blocks,Window,453,3.0,6.178807947019868,18.0,30.0,0.0
-time_tolerance,30.0,PELT-RBF,HMM,719,0.0,5.388734353268428,18.0,30.0,0.0
-time_tolerance,30.0,PELT-RBF,PELT-normal,886,0.0,4.699774266365688,19.5,30.0,0.0
-time_tolerance,30.0,PELT-RBF,Window,205,3.0,7.902439024390244,24.0,30.0,0.0
-time_tolerance,30.0,PELT-linear,HMM,1807,3.0,6.777808522412839,21.0,30.0,0.0
-time_tolerance,30.0,PELT-linear,PELT-RBF,409,3.0,8.09046454767726,24.0,30.0,0.0
-time_tolerance,30.0,PELT-linear,PELT-normal,1704,3.0,7.611795774647887,21.0,30.0,0.0
-time_tolerance,30.0,PELT-linear,Window,393,6.0,9.01526717557252,24.0,30.0,0.0
-time_tolerance,30.0,PELT-normal,HMM,3355,0.0,5.091952309985097,18.0,30.0,0.0
-time_tolerance,30.0,PELT-normal,Window,483,3.0,7.565217391304348,22.200000000000017,30.0,0.0
-time_tolerance,30.0,Window,HMM,467,3.0,7.230192719486081,21.0,30.0,0.0
-time_tolerance,60.0,Bayesian Blocks,HMM,4869,3.0,9.319162045594577,33.0,60.0,0.0
-time_tolerance,60.0,Bayesian Blocks,PELT-RBF,1017,0.0,6.371681415929204,21.599999999999966,60.0,0.0
-time_tolerance,60.0,Bayesian Blocks,PELT-linear,1893,0.0,7.869255150554675,27.0,60.0,0.0
-time_tolerance,60.0,Bayesian Blocks,PELT-normal,3828,0.0,7.506661442006269,27.0,60.0,0.0
-time_tolerance,60.0,Bayesian Blocks,Window,493,3.0,9.024340770791076,27.0,60.0,0.0
-time_tolerance,60.0,PELT-RBF,HMM,806,3.0,9.720223325062035,33.0,60.0,0.0
-time_tolerance,60.0,PELT-RBF,PELT-normal,962,0.0,7.908523908523908,27.0,60.0,0.0
-time_tolerance,60.0,PELT-RBF,Window,241,6.0,13.37551867219917,39.0,60.0,0.0
-time_tolerance,60.0,PELT-linear,HMM,2096,6.0,12.412213740458014,39.0,60.0,0.0
-time_tolerance,60.0,PELT-linear,PELT-RBF,503,7.5,14.979125248508947,43.5,60.0,0.0
-time_tolerance,60.0,PELT-linear,PELT-normal,1955,6.0,12.63222506393862,36.900000000000205,60.0,0.0
-time_tolerance,60.0,PELT-linear,Window,465,9.0,14.245161290322581,39.0,60.0,0.0
-time_tolerance,60.0,PELT-normal,HMM,3756,0.0,9.487220447284345,33.0,60.0,0.0
-time_tolerance,60.0,PELT-normal,Window,526,6.0,10.365969581749049,30.0,60.0,0.0
-time_tolerance,60.0,Window,HMM,530,6.0,11.21320754716981,33.0,60.0,0.0
+gap_aware,3.0,Bayesian Blocks,HMM,2887,0.0,0.4967093869068237,3.0,3.0,0.0
+gap_aware,3.0,Bayesian Blocks,PELT-RBF,659,0.0,0.4279210925644917,3.0,3.0,0.0
+gap_aware,3.0,Bayesian Blocks,PELT-linear,1128,0.0,0.4015957446808511,3.0,3.0,0.0
+gap_aware,3.0,Bayesian Blocks,PELT-normal,2346,0.0,0.5179028132992327,3.0,3.0,0.0
+gap_aware,3.0,Bayesian Blocks,Window,237,0.0,0.8227848101265823,3.0,3.0,0.0
+gap_aware,3.0,PELT-RBF,HMM,423,0.0,0.5390070921985816,3.0,3.0,0.0
+gap_aware,3.0,PELT-RBF,PELT-normal,595,0.0,0.3025210084033613,1.8000000000000682,3.0,0.0
+gap_aware,3.0,PELT-RBF,Window,95,0.0,0.631578947368421,3.0,3.0,0.0
+gap_aware,3.0,PELT-linear,HMM,869,0.0,0.5074798619102416,3.0,3.0,0.0
+gap_aware,3.0,PELT-linear,PELT-RBF,198,0.0,0.6212121212121212,3.0,3.0,0.0
+gap_aware,3.0,PELT-linear,PELT-normal,771,0.0,0.5992217898832685,3.0,3.0,0.0
+gap_aware,3.0,PELT-linear,Window,146,0.0,0.7602739726027398,3.0,3.0,0.0
+gap_aware,3.0,PELT-normal,HMM,1968,0.0,0.4771341463414634,3.0,3.0,0.0
+gap_aware,3.0,PELT-normal,Window,222,0.0,0.581081081081081,3.0,3.0,0.0
+gap_aware,3.0,Window,HMM,208,0.0,0.46153846153846156,3.0,3.0,0.0
+gap_aware,9.0,Bayesian Blocks,HMM,3451,0.0,1.568241089539264,6.0,9.0,0.0
+gap_aware,9.0,Bayesian Blocks,PELT-RBF,753,0.0,1.250996015936255,6.0,9.0,0.0
+gap_aware,9.0,Bayesian Blocks,PELT-linear,1269,0.0,1.1288416075650118,4.5,9.0,0.0
+gap_aware,9.0,Bayesian Blocks,PELT-normal,2756,0.0,1.4765965166908563,6.0,9.0,0.0
+gap_aware,9.0,Bayesian Blocks,Window,311,0.0,2.315112540192926,7.5,9.0,0.0
+gap_aware,9.0,PELT-RBF,HMM,524,0.0,1.7919847328244274,6.0,9.0,0.0
+gap_aware,9.0,PELT-RBF,PELT-normal,676,0.0,1.0850591715976332,6.0,9.0,0.0
+gap_aware,9.0,PELT-RBF,Window,119,0.0,1.915966386554622,6.0,9.0,0.0
+gap_aware,9.0,PELT-linear,HMM,1102,0.0,1.8266787658802177,6.0,9.0,0.0
+gap_aware,9.0,PELT-linear,PELT-RBF,248,0.0,1.8326612903225807,6.0,9.0,0.0
+gap_aware,9.0,PELT-linear,PELT-normal,1016,0.0,2.19242125984252,7.5,9.0,0.0
+gap_aware,9.0,PELT-linear,Window,212,0.0,2.731132075471698,9.0,9.0,0.0
+gap_aware,9.0,PELT-normal,HMM,2346,0.0,1.526854219948849,6.0,9.0,0.0
+gap_aware,9.0,PELT-normal,Window,286,0.0,1.9982517482517483,6.0,9.0,0.0
+gap_aware,9.0,Window,HMM,270,0.0,1.988888888888889,7.5,9.0,0.0
+gap_aware,30.0,Bayesian Blocks,HMM,4142,0.0,4.731409946885562,16.5,30.0,0.0
+gap_aware,30.0,Bayesian Blocks,PELT-RBF,903,0.0,4.033222591362127,15.0,30.0,0.0
+gap_aware,30.0,Bayesian Blocks,PELT-linear,1587,0.0,4.582230623818526,18.0,30.0,0.0
+gap_aware,30.0,Bayesian Blocks,PELT-normal,3292,0.0,4.223420413122722,15.0,30.0,0.0
+gap_aware,30.0,Bayesian Blocks,Window,408,3.0,5.981617647058823,18.0,30.0,0.0
+gap_aware,30.0,PELT-RBF,HMM,667,0.0,5.446776611694153,18.0,30.0,0.0
+gap_aware,30.0,PELT-RBF,PELT-normal,836,0.0,4.677631578947368,18.75,30.0,0.0
+gap_aware,30.0,PELT-RBF,Window,184,3.0,7.940217391304348,24.0,30.0,0.0
+gap_aware,30.0,PELT-linear,HMM,1574,3.0,6.994917407878018,21.0,30.0,0.0
+gap_aware,30.0,PELT-linear,PELT-RBF,380,3.0,8.092105263157896,24.0,30.0,0.0
+gap_aware,30.0,PELT-linear,PELT-normal,1515,3.0,7.612871287128713,21.0,30.0,0.0
+gap_aware,30.0,PELT-linear,Window,350,6.0,9.017142857142858,24.0,30.0,0.0
+gap_aware,30.0,PELT-normal,HMM,2985,0.0,5.2658291457286435,18.0,30.0,0.0
+gap_aware,30.0,PELT-normal,Window,422,3.0,7.436018957345971,21.0,30.0,0.0
+gap_aware,30.0,Window,HMM,400,3.0,7.28625,21.0,30.0,0.0
+gap_aware,60.0,Bayesian Blocks,HMM,4534,3.0,9.211402734891928,33.0,60.0,0.0
+gap_aware,60.0,Bayesian Blocks,PELT-RBF,954,0.0,6.237421383647798,21.0,60.0,0.0
+gap_aware,60.0,Bayesian Blocks,PELT-linear,1720,0.0,7.590697674418605,24.150000000000205,60.0,0.0
+gap_aware,60.0,Bayesian Blocks,PELT-normal,3570,0.0,7.340336134453781,27.0,60.0,0.0
+gap_aware,60.0,Bayesian Blocks,Window,438,3.0,8.363013698630137,27.0,60.0,0.0
+gap_aware,60.0,PELT-RBF,HMM,753,3.0,10.01195219123506,36.0,60.0,0.0
+gap_aware,60.0,PELT-RBF,PELT-normal,906,0.0,7.80794701986755,27.0,60.0,0.0
+gap_aware,60.0,PELT-RBF,Window,215,6.0,13.297674418604652,39.0,60.0,0.0
+gap_aware,60.0,PELT-linear,HMM,1828,6.0,12.731126914660832,39.0,60.0,0.0
+gap_aware,60.0,PELT-linear,PELT-RBF,466,7.5,14.932403433476395,43.5,60.0,0.0
+gap_aware,60.0,PELT-linear,PELT-normal,1731,6.0,12.519930675909878,36.0,60.0,0.0
+gap_aware,60.0,PELT-linear,Window,406,9.0,13.647783251231527,36.75,60.0,0.0
+gap_aware,60.0,PELT-normal,HMM,3336,3.0,9.591726618705035,33.0,60.0,0.0
+gap_aware,60.0,PELT-normal,Window,457,6.0,10.073304157549234,29.10000000000005,60.0,0.0
+gap_aware,60.0,Window,HMM,455,6.0,11.274725274725276,33.0,60.0,0.0
+time_tolerance,3.0,Bayesian Blocks,HMM,2887,0.0,0.4967093869068237,3.0,3.0,0.0
+time_tolerance,3.0,Bayesian Blocks,PELT-RBF,659,0.0,0.4279210925644917,3.0,3.0,0.0
+time_tolerance,3.0,Bayesian Blocks,PELT-linear,1128,0.0,0.4015957446808511,3.0,3.0,0.0
+time_tolerance,3.0,Bayesian Blocks,PELT-normal,2346,0.0,0.5179028132992327,3.0,3.0,0.0
+time_tolerance,3.0,Bayesian Blocks,Window,237,0.0,0.8227848101265823,3.0,3.0,0.0
+time_tolerance,3.0,PELT-RBF,HMM,423,0.0,0.5390070921985816,3.0,3.0,0.0
+time_tolerance,3.0,PELT-RBF,PELT-normal,595,0.0,0.3025210084033613,1.8000000000000682,3.0,0.0
+time_tolerance,3.0,PELT-RBF,Window,95,0.0,0.631578947368421,3.0,3.0,0.0
+time_tolerance,3.0,PELT-linear,HMM,869,0.0,0.5074798619102416,3.0,3.0,0.0
+time_tolerance,3.0,PELT-linear,PELT-RBF,198,0.0,0.6212121212121212,3.0,3.0,0.0
+time_tolerance,3.0,PELT-linear,PELT-normal,771,0.0,0.5992217898832685,3.0,3.0,0.0
+time_tolerance,3.0,PELT-linear,Window,146,0.0,0.7602739726027398,3.0,3.0,0.0
+time_tolerance,3.0,PELT-normal,HMM,1968,0.0,0.4771341463414634,3.0,3.0,0.0
+time_tolerance,3.0,PELT-normal,Window,222,0.0,0.581081081081081,3.0,3.0,0.0
+time_tolerance,3.0,Window,HMM,208,0.0,0.46153846153846156,3.0,3.0,0.0
+time_tolerance,9.0,Bayesian Blocks,HMM,3451,0.0,1.568241089539264,6.0,9.0,0.0
+time_tolerance,9.0,Bayesian Blocks,PELT-RBF,753,0.0,1.250996015936255,6.0,9.0,0.0
+time_tolerance,9.0,Bayesian Blocks,PELT-linear,1269,0.0,1.1288416075650118,4.5,9.0,0.0
+time_tolerance,9.0,Bayesian Blocks,PELT-normal,2756,0.0,1.4765965166908563,6.0,9.0,0.0
+time_tolerance,9.0,Bayesian Blocks,Window,311,0.0,2.315112540192926,7.5,9.0,0.0
+time_tolerance,9.0,PELT-RBF,HMM,524,0.0,1.7919847328244274,6.0,9.0,0.0
+time_tolerance,9.0,PELT-RBF,PELT-normal,676,0.0,1.0850591715976332,6.0,9.0,0.0
+time_tolerance,9.0,PELT-RBF,Window,119,0.0,1.915966386554622,6.0,9.0,0.0
+time_tolerance,9.0,PELT-linear,HMM,1102,0.0,1.8266787658802177,6.0,9.0,0.0
+time_tolerance,9.0,PELT-linear,PELT-RBF,248,0.0,1.8326612903225807,6.0,9.0,0.0
+time_tolerance,9.0,PELT-linear,PELT-normal,1016,0.0,2.19242125984252,7.5,9.0,0.0
+time_tolerance,9.0,PELT-linear,Window,212,0.0,2.731132075471698,9.0,9.0,0.0
+time_tolerance,9.0,PELT-normal,HMM,2346,0.0,1.526854219948849,6.0,9.0,0.0
+time_tolerance,9.0,PELT-normal,Window,286,0.0,1.9982517482517483,6.0,9.0,0.0
+time_tolerance,9.0,Window,HMM,270,0.0,1.988888888888889,7.5,9.0,0.0
+time_tolerance,30.0,Bayesian Blocks,HMM,4142,0.0,4.731409946885562,16.5,30.0,0.0
+time_tolerance,30.0,Bayesian Blocks,PELT-RBF,903,0.0,4.033222591362127,15.0,30.0,0.0
+time_tolerance,30.0,Bayesian Blocks,PELT-linear,1587,0.0,4.582230623818526,18.0,30.0,0.0
+time_tolerance,30.0,Bayesian Blocks,PELT-normal,3292,0.0,4.223420413122722,15.0,30.0,0.0
+time_tolerance,30.0,Bayesian Blocks,Window,408,3.0,5.981617647058823,18.0,30.0,0.0
+time_tolerance,30.0,PELT-RBF,HMM,667,0.0,5.446776611694153,18.0,30.0,0.0
+time_tolerance,30.0,PELT-RBF,PELT-normal,836,0.0,4.677631578947368,18.75,30.0,0.0
+time_tolerance,30.0,PELT-RBF,Window,184,3.0,7.940217391304348,24.0,30.0,0.0
+time_tolerance,30.0,PELT-linear,HMM,1574,3.0,6.994917407878018,21.0,30.0,0.0
+time_tolerance,30.0,PELT-linear,PELT-RBF,380,3.0,8.092105263157896,24.0,30.0,0.0
+time_tolerance,30.0,PELT-linear,PELT-normal,1515,3.0,7.612871287128713,21.0,30.0,0.0
+time_tolerance,30.0,PELT-linear,Window,350,6.0,9.017142857142858,24.0,30.0,0.0
+time_tolerance,30.0,PELT-normal,HMM,2985,0.0,5.2658291457286435,18.0,30.0,0.0
+time_tolerance,30.0,PELT-normal,Window,422,3.0,7.436018957345971,21.0,30.0,0.0
+time_tolerance,30.0,Window,HMM,400,3.0,7.28625,21.0,30.0,0.0
+time_tolerance,60.0,Bayesian Blocks,HMM,4534,3.0,9.211402734891928,33.0,60.0,0.0
+time_tolerance,60.0,Bayesian Blocks,PELT-RBF,954,0.0,6.237421383647798,21.0,60.0,0.0
+time_tolerance,60.0,Bayesian Blocks,PELT-linear,1720,0.0,7.590697674418605,24.150000000000205,60.0,0.0
+time_tolerance,60.0,Bayesian Blocks,PELT-normal,3570,0.0,7.340336134453781,27.0,60.0,0.0
+time_tolerance,60.0,Bayesian Blocks,Window,438,3.0,8.363013698630137,27.0,60.0,0.0
+time_tolerance,60.0,PELT-RBF,HMM,753,3.0,10.01195219123506,36.0,60.0,0.0
+time_tolerance,60.0,PELT-RBF,PELT-normal,906,0.0,7.80794701986755,27.0,60.0,0.0
+time_tolerance,60.0,PELT-RBF,Window,215,6.0,13.297674418604652,39.0,60.0,0.0
+time_tolerance,60.0,PELT-linear,HMM,1828,6.0,12.731126914660832,39.0,60.0,0.0
+time_tolerance,60.0,PELT-linear,PELT-RBF,466,7.5,14.932403433476395,43.5,60.0,0.0
+time_tolerance,60.0,PELT-linear,PELT-normal,1731,6.0,12.519930675909878,36.0,60.0,0.0
+time_tolerance,60.0,PELT-linear,Window,406,9.0,13.647783251231527,36.75,60.0,0.0
+time_tolerance,60.0,PELT-normal,HMM,3336,3.0,9.591726618705035,33.0,60.0,0.0
+time_tolerance,60.0,PELT-normal,Window,457,6.0,10.073304157549234,29.10000000000005,60.0,0.0
+time_tolerance,60.0,Window,HMM,455,6.0,11.274725274725276,33.0,60.0,0.0
