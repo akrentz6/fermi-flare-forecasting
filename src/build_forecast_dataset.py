@@ -21,20 +21,24 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
 
     for win in (15, 30, 90):
         left_idx = np.searchsorted(t, t - win, side="left")
-        mean_fn, max_fn, std_fn, n_obs_win, slope_fn = [], [], [], [], []
+        n_obs_win = np.arange(1, len(t) + 1) - left_idx
+        mean_fn, max_fn, std_fn = np.empty((3, len(t)), dtype=float)
+        # Reduce consecutive samples in their original order, batching windows of equal size.
+        # Capping the gathered batch also bounds temporary memory for dense light curves.
+        for width in np.unique(n_obs_win):
+            rows = np.flatnonzero(n_obs_win == width)
+            windows = np.lib.stride_tricks.sliding_window_view(fn_arr, width)
+            batch_size = max(1, 262144 // width)
+            for start in range(0, len(rows), batch_size):
+                batch = rows[start:start + batch_size]
+                values = windows[left_idx[batch]]
+                mean_fn[batch] = np.nanmean(values, axis=1)
+                max_fn[batch] = np.nanmax(values, axis=1)
+                std_fn[batch] = np.nanstd(values, axis=1) if width > 1 else 0.0
 
-        for i, j0 in enumerate(left_idx):
-            w_flux = fn_arr[j0 : i + 1]
-            w_t = t[j0 : i + 1]
-
-            mean_fn.append(np.nanmean(w_flux))
-            max_fn.append(np.nanmax(w_flux))
-            std_fn.append(np.nanstd(w_flux) if len(w_flux) > 1 else 0.0)
-            n_obs_win.append(len(w_flux))
-            if len(w_t) >= 2 and (w_t[-1] - w_t[0]) > 0:
-                slope_fn.append((w_flux[-1] - w_flux[0]) / (w_t[-1] - w_t[0]))
-            else:
-                slope_fn.append(0.0)
+        elapsed = t - t[left_idx]
+        slope_fn = np.divide(fn_arr - fn_arr[left_idx], elapsed, out=np.zeros_like(t),
+                             where=elapsed > 0)
 
         obs[f"flux_norm_mean_{win}d"] = mean_fn
         obs[f"flux_norm_max_{win}d"] = max_fn
@@ -51,11 +55,15 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
     if not events.empty:
         ev_start = events["start_MJD"].to_numpy(dtype=float)
         ev_end = events["end_MJD"].to_numpy(dtype=float)
-        for i, ti in enumerate(t):
-            if np.any((ev_start <= ti) & (ti <= ev_end)):
-                in_flare_now[i] = 1
-            if np.any((ev_start > ti) & (ev_start <= ti + HORIZON_DAYS)):
-                target[i] = 1
+        starts = np.sort(ev_start)
+        next_idx = np.searchsorted(starts, t, side="right")
+        target[:] = next_idx < np.searchsorted(starts, t + HORIZON_DAYS, side="right")
+
+        valid = ev_start <= ev_end
+        first = np.searchsorted(t, ev_start[valid], side="left")
+        stop = np.searchsorted(t, ev_end[valid], side="right")
+        for lo, hi in zip(first, stop):
+            in_flare_now[lo:hi] = 1
 
     obs["in_flare_now"] = in_flare_now
     obs["target_flare_90d"] = target
