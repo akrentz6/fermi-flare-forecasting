@@ -1,61 +1,61 @@
 method_a,method_b,metric,difference_definition,n_paired_sources,median_paired_difference,ci_95_lower,ci_95_upper,bootstrap_replicates,random_seed
-Bayesian Blocks,PELT-linear,n_segments,method_a minus method_b,478,3.0,2.0,4.0,2000,42
-Bayesian Blocks,PELT-RBF,n_segments,method_a minus method_b,478,6.0,5.0,8.0,2000,42
-Bayesian Blocks,PELT-normal,n_segments,method_a minus method_b,478,0.0,0.0,1.0,2000,42
-Bayesian Blocks,Window,n_segments,method_a minus method_b,478,6.0,5.0,8.0,2000,42
-Bayesian Blocks,HMM,n_segments,method_a minus method_b,478,-17.0,-19.0125,-13.987500000000068,2000,42
-PELT-linear,PELT-RBF,n_segments,method_a minus method_b,478,3.0,2.0,3.0,2000,42
-PELT-linear,PELT-normal,n_segments,method_a minus method_b,478,-4.0,-5.0,-3.0,2000,42
-PELT-linear,Window,n_segments,method_a minus method_b,478,3.0,3.0,4.0,2000,42
-PELT-linear,HMM,n_segments,method_a minus method_b,478,-28.0,-31.0,-26.0,2000,42
-PELT-RBF,PELT-normal,n_segments,method_a minus method_b,478,-7.0,-8.0,-7.0,2000,42
-PELT-RBF,Window,n_segments,method_a minus method_b,478,0.0,0.0,0.0,2000,42
-PELT-RBF,HMM,n_segments,method_a minus method_b,478,-32.0,-36.0,-28.0,2000,42
-PELT-normal,Window,n_segments,method_a minus method_b,478,8.0,7.0,9.0,2000,42
-PELT-normal,HMM,n_segments,method_a minus method_b,478,-22.0,-26.0,-19.5,2000,42
-Window,HMM,n_segments,method_a minus method_b,478,-34.0,-37.0,-30.0,2000,42
-Bayesian Blocks,PELT-linear,median_segment_duration_days,method_a minus method_b,478,-69.0,-96.0,-50.625,2000,42
-Bayesian Blocks,PELT-RBF,median_segment_duration_days,method_a minus method_b,478,-1168.125,-1351.340625,-940.125,2000,42
-Bayesian Blocks,PELT-normal,median_segment_duration_days,method_a minus method_b,478,-79.125,-93.0,-63.0,2000,42
-Bayesian Blocks,Window,median_segment_duration_days,method_a minus method_b,478,-2034.375,-2769.975,-1503.75,2000,42
-Bayesian Blocks,HMM,median_segment_duration_days,method_a minus method_b,478,90.0,44.60625,183.0,2000,42
-PELT-linear,PELT-RBF,median_segment_duration_days,method_a minus method_b,478,-2054.25,-2546.625,-1531.5,2000,42
-PELT-linear,PELT-normal,median_segment_duration_days,method_a minus method_b,478,37.875,21.0,67.5,2000,42
-PELT-linear,Window,median_segment_duration_days,method_a minus method_b,478,-3034.5,-3235.55625,-2803.5,2000,42
-PELT-linear,HMM,median_segment_duration_days,method_a minus method_b,478,270.0,220.490625,322.5,2000,42
-PELT-RBF,PELT-normal,median_segment_duration_days,method_a minus method_b,478,2312.25,1797.75,2839.125,2000,42
-PELT-RBF,Window,median_segment_duration_days,method_a minus method_b,478,0.0,0.0,0.0,2000,42
-PELT-RBF,HMM,median_segment_duration_days,method_a minus method_b,478,2939.25,2184.0,3255.0,2000,42
-PELT-normal,Window,median_segment_duration_days,method_a minus method_b,478,-3132.375,-3258.796875,-2940.0,2000,42
-PELT-normal,HMM,median_segment_duration_days,method_a minus method_b,478,255.375,213.75,289.5,2000,42
-Window,HMM,median_segment_duration_days,method_a minus method_b,478,3295.5,3277.5,3646.5,2000,42
-Bayesian Blocks,PELT-linear,standardised_residual_rmse,method_a minus method_b,478,-0.22157494692865526,-0.2483631999499753,-0.19720262650390072,2000,42
-Bayesian Blocks,PELT-RBF,standardised_residual_rmse,method_a minus method_b,478,-0.35775526392479495,-0.4020603319007791,-0.3046200744753469,2000,42
-Bayesian Blocks,PELT-normal,standardised_residual_rmse,method_a minus method_b,478,-0.2405157900853841,-0.267101482663624,-0.20707339023078752,2000,42
-Bayesian Blocks,Window,standardised_residual_rmse,method_a minus method_b,478,-0.39331163724466456,-0.46233359377099326,-0.33275777764829056,2000,42
-Bayesian Blocks,HMM,standardised_residual_rmse,method_a minus method_b,478,-0.1297593078942158,-0.17222080311863203,-0.09694633269061115,2000,42
-PELT-linear,PELT-RBF,standardised_residual_rmse,method_a minus method_b,478,-0.0754103921744298,-0.0961777875440526,-0.05615272770630064,2000,42
-PELT-linear,PELT-normal,standardised_residual_rmse,method_a minus method_b,478,-0.003778289811527835,-0.007554940070653394,0.002149754887303808,2000,42
-PELT-linear,Window,standardised_residual_rmse,method_a minus method_b,478,-0.08888875351805275,-0.11046228707554939,-0.07024035714357368,2000,42
-PELT-linear,HMM,standardised_residual_rmse,method_a minus method_b,478,0.1417403336125565,0.11505854773043107,0.15551440532135713,2000,42
-PELT-RBF,PELT-normal,standardised_residual_rmse,method_a minus method_b,478,0.06002564414293299,0.04912558940315326,0.07164583441507956,2000,42
-PELT-RBF,Window,standardised_residual_rmse,method_a minus method_b,478,0.0,-0.002749927905064009,0.0,2000,42
-PELT-RBF,HMM,standardised_residual_rmse,method_a minus method_b,478,0.23434661830825004,0.21691541973873985,0.2554721258374748,2000,42
-PELT-normal,Window,standardised_residual_rmse,method_a minus method_b,478,-0.06999130178369528,-0.08992972751568562,-0.046647848413587045,2000,42
-PELT-normal,HMM,standardised_residual_rmse,method_a minus method_b,478,0.16160530800783224,0.13712490004469624,0.1784378401815117,2000,42
-Window,HMM,standardised_residual_rmse,method_a minus method_b,478,0.2899496777478913,0.2717430051334059,0.3042460564531419,2000,42
-Bayesian Blocks,PELT-linear,amplitude_retention,method_a minus method_b,478,-0.05061019328765021,-0.0648569596415692,-0.025116585815790238,2000,42
-Bayesian Blocks,PELT-RBF,amplitude_retention,method_a minus method_b,478,0.096446769478328,0.07105279690467237,0.11984349337017276,2000,42
-Bayesian Blocks,PELT-normal,amplitude_retention,method_a minus method_b,478,-0.08941406169952765,-0.11407349640846756,-0.06225251666015573,2000,42
-Bayesian Blocks,Window,amplitude_retention,method_a minus method_b,478,0.2007957592644343,0.1681932438655524,0.24161188145940926,2000,42
-Bayesian Blocks,HMM,amplitude_retention,method_a minus method_b,478,0.02447746289647673,0.0,0.07149060195087648,2000,42
-PELT-linear,PELT-RBF,amplitude_retention,method_a minus method_b,478,0.15471911912786296,0.1344723960736153,0.1731413667661633,2000,42
-PELT-linear,PELT-normal,amplitude_retention,method_a minus method_b,478,-0.034252346523100385,-0.05570942863074127,-0.012526567512196274,2000,42
-PELT-linear,Window,amplitude_retention,method_a minus method_b,478,0.24303842886632093,0.19619257615668653,0.27450621079748055,2000,42
-PELT-linear,HMM,amplitude_retention,method_a minus method_b,478,0.06352641288643687,0.026108916057143716,0.1044608163730701,2000,42
-PELT-RBF,PELT-normal,amplitude_retention,method_a minus method_b,478,-0.22794328182192694,-0.2575284222201682,-0.19498552006115955,2000,42
-PELT-RBF,Window,amplitude_retention,method_a minus method_b,478,0.0,0.0,0.0,2000,42
-PELT-RBF,HMM,amplitude_retention,method_a minus method_b,478,-0.1285977527855165,-0.18199481998531858,-0.07316176929327267,2000,42
-PELT-normal,Window,amplitude_retention,method_a minus method_b,478,0.33417817163843444,0.2967785430052724,0.37409115493230205,2000,42
-PELT-normal,HMM,amplitude_retention,method_a minus method_b,478,0.0845759923228886,0.04364281094781103,0.12881954649635452,2000,42
-Window,HMM,amplitude_retention,method_a minus method_b,478,-0.30085000871279777,-0.35856625482438664,-0.22481228023409197,2000,42
+Bayesian Blocks,PELT-linear,n_segments,method_a minus method_b,373,6.0,4.0,8.0,2000,42
+Bayesian Blocks,PELT-RBF,n_segments,method_a minus method_b,373,10.0,7.0,11.0,2000,42
+Bayesian Blocks,PELT-normal,n_segments,method_a minus method_b,373,1.0,0.0,3.0,2000,42
+Bayesian Blocks,Window,n_segments,method_a minus method_b,373,10.0,7.0,13.0,2000,42
+Bayesian Blocks,HMM,n_segments,method_a minus method_b,373,-16.0,-19.0,-12.0,2000,42
+PELT-linear,PELT-RBF,n_segments,method_a minus method_b,373,3.0,3.0,3.0,2000,42
+PELT-linear,PELT-normal,n_segments,method_a minus method_b,373,-5.0,-6.0,-4.0,2000,42
+PELT-linear,Window,n_segments,method_a minus method_b,373,4.0,4.0,4.0,2000,42
+PELT-linear,HMM,n_segments,method_a minus method_b,373,-30.0,-35.0,-27.0,2000,42
+PELT-RBF,PELT-normal,n_segments,method_a minus method_b,373,-9.0,-10.0,-8.0,2000,42
+PELT-RBF,Window,n_segments,method_a minus method_b,373,0.0,0.0,1.0,2000,42
+PELT-RBF,HMM,n_segments,method_a minus method_b,373,-36.0,-38.0,-30.0,2000,42
+PELT-normal,Window,n_segments,method_a minus method_b,373,9.0,8.0,11.0,2000,42
+PELT-normal,HMM,n_segments,method_a minus method_b,373,-24.0,-28.0,-20.0,2000,42
+Window,HMM,n_segments,method_a minus method_b,373,-36.0,-40.0,-32.0,2000,42
+Bayesian Blocks,PELT-linear,median_segment_duration_days,method_a minus method_b,373,-82.5,-105.0,-60.0,2000,42
+Bayesian Blocks,PELT-RBF,median_segment_duration_days,method_a minus method_b,373,-1149.75,-1297.5,-908.25,2000,42
+Bayesian Blocks,PELT-normal,median_segment_duration_days,method_a minus method_b,373,-87.0,-98.25,-75.0,2000,42
+Bayesian Blocks,Window,median_segment_duration_days,method_a minus method_b,373,-2451.0,-3136.5,-1587.0,2000,42
+Bayesian Blocks,HMM,median_segment_duration_days,method_a minus method_b,373,38.25,19.5,90.0,2000,42
+PELT-linear,PELT-RBF,median_segment_duration_days,method_a minus method_b,373,-1509.0,-2080.5,-1182.0,2000,42
+PELT-linear,PELT-normal,median_segment_duration_days,method_a minus method_b,373,34.5,18.0,55.5,2000,42
+PELT-linear,Window,median_segment_duration_days,method_a minus method_b,373,-3045.0,-3240.0,-2793.0,2000,42
+PELT-linear,HMM,median_segment_duration_days,method_a minus method_b,373,225.75,192.75,280.5,2000,42
+PELT-RBF,PELT-normal,median_segment_duration_days,method_a minus method_b,373,1702.5,1258.5,2232.0,2000,42
+PELT-RBF,Window,median_segment_duration_days,method_a minus method_b,373,0.0,0.0,0.0,2000,42
+PELT-RBF,HMM,median_segment_duration_days,method_a minus method_b,373,1966.5,1536.0,2647.5,2000,42
+PELT-normal,Window,median_segment_duration_days,method_a minus method_b,373,-3121.5,-3219.0,-2931.0,2000,42
+PELT-normal,HMM,median_segment_duration_days,method_a minus method_b,373,218.25,169.5,256.5,2000,42
+Window,HMM,median_segment_duration_days,method_a minus method_b,373,3291.0,3259.5,3313.5,2000,42
+Bayesian Blocks,PELT-linear,standardised_residual_rmse,method_a minus method_b,373,-0.24078041635581138,-0.2884766649822994,-0.20696297662829455,2000,42
+Bayesian Blocks,PELT-RBF,standardised_residual_rmse,method_a minus method_b,373,-0.3885086423994175,-0.45889665349603126,-0.3320355074950673,2000,42
+Bayesian Blocks,PELT-normal,standardised_residual_rmse,method_a minus method_b,373,-0.24813139343625523,-0.28095940309516465,-0.21470214863367754,2000,42
+Bayesian Blocks,Window,standardised_residual_rmse,method_a minus method_b,373,-0.46393090514824664,-0.5200335209247371,-0.3783936278150468,2000,42
+Bayesian Blocks,HMM,standardised_residual_rmse,method_a minus method_b,373,-0.17030176602760383,-0.21088640484985377,-0.12957357982477513,2000,42
+PELT-linear,PELT-RBF,standardised_residual_rmse,method_a minus method_b,373,-0.09468299727355478,-0.11494261330556022,-0.07141805190654167,2000,42
+PELT-linear,PELT-normal,standardised_residual_rmse,method_a minus method_b,373,-0.0029433988676631495,-0.00878371943295353,0.004802344949613513,2000,42
+PELT-linear,Window,standardised_residual_rmse,method_a minus method_b,373,-0.11190888446919822,-0.14297428015268054,-0.08623037553393176,2000,42
+PELT-linear,HMM,standardised_residual_rmse,method_a minus method_b,373,0.11789380750676515,0.09871273405668968,0.1476326572069817,2000,42
+PELT-RBF,PELT-normal,standardised_residual_rmse,method_a minus method_b,373,0.07146152690608498,0.057101665077425756,0.08894500107459136,2000,42
+PELT-RBF,Window,standardised_residual_rmse,method_a minus method_b,373,-0.002749927905064009,-0.02992784509300972,0.0,2000,42
+PELT-RBF,HMM,standardised_residual_rmse,method_a minus method_b,373,0.23457246468918336,0.2151066262142498,0.2563718653330772,2000,42
+PELT-normal,Window,standardised_residual_rmse,method_a minus method_b,373,-0.09200693134194693,-0.11828749053136378,-0.07023736935765235,2000,42
+PELT-normal,HMM,standardised_residual_rmse,method_a minus method_b,373,0.14042642077466505,0.12264283056641456,0.1684697496045482,2000,42
+Window,HMM,standardised_residual_rmse,method_a minus method_b,373,0.29279239242966804,0.2772970874247994,0.3209122169044729,2000,42
+Bayesian Blocks,PELT-linear,amplitude_retention,method_a minus method_b,373,-0.02313280272730911,-0.046407844834135514,-0.0028591416932959857,2000,42
+Bayesian Blocks,PELT-RBF,amplitude_retention,method_a minus method_b,373,0.1145725321971045,0.08682451096061383,0.14010705644499188,2000,42
+Bayesian Blocks,PELT-normal,amplitude_retention,method_a minus method_b,373,-0.058377608494801586,-0.08922254381529304,-0.03690369470506444,2000,42
+Bayesian Blocks,Window,amplitude_retention,method_a minus method_b,373,0.2420807891671335,0.20072119193490895,0.3229655208429071,2000,42
+Bayesian Blocks,HMM,amplitude_retention,method_a minus method_b,373,0.0696250166912481,0.011269534264619518,0.10897442686425107,2000,42
+PELT-linear,PELT-RBF,amplitude_retention,method_a minus method_b,373,0.1501666420300653,0.12778688464010002,0.1718956331304528,2000,42
+PELT-linear,PELT-normal,amplitude_retention,method_a minus method_b,373,-0.032421588012308544,-0.0558681119329707,-0.006592746868918531,2000,42
+PELT-linear,Window,amplitude_retention,method_a minus method_b,373,0.26246318672477553,0.23099471348225642,0.3022621595600707,2000,42
+PELT-linear,HMM,amplitude_retention,method_a minus method_b,373,0.08840155349119638,0.04492495519543671,0.1224083625046779,2000,42
+PELT-RBF,PELT-normal,amplitude_retention,method_a minus method_b,373,-0.20967426533273628,-0.24170897519525564,-0.1738365757237634,2000,42
+PELT-RBF,Window,amplitude_retention,method_a minus method_b,373,0.008349799660324786,0.0,0.07800519918203273,2000,42
+PELT-RBF,HMM,amplitude_retention,method_a minus method_b,373,-0.10518538820938383,-0.1530552128993633,-0.032427320650688984,2000,42
+PELT-normal,Window,amplitude_retention,method_a minus method_b,373,0.351941382344901,0.30794232052587356,0.41791377174300587,2000,42
+PELT-normal,HMM,amplitude_retention,method_a minus method_b,373,0.09571474127412544,0.04516806169302834,0.1429856455690539,2000,42
+Window,HMM,amplitude_retention,method_a minus method_b,373,-0.306802558600375,-0.36135243413663165,-0.2326410795810158,2000,42

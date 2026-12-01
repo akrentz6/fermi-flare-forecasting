@@ -1,13 +1,16 @@
 """Segment each source in the combined cleaned Fermi-LAT light curves."""
 import argparse
+import os
 import time as pytime
 import warnings
+from contextlib import nullcontext
+from functools import cached_property, partial
+from itertools import islice
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from astropy.stats import bayesian_blocks
-from matplotlib.figure import Figure
 
 PELT_FACTORS = {"linear": 2, "rbf": 1, "normal": 3}
 METHODS = ["bayesian-blocks", *(f"pelt-{cost}" for cost in PELT_FACTORS), "window", "hmm"]
@@ -26,7 +29,15 @@ def read_observations(path):
 def segment(method, time, flux, error, args):
     n = len(time)
     if method == "bayesian-blocks":
-        edges = bayesian_blocks(time, x=flux.copy(), sigma=error, fitness="measures", p0=args.p0)
+        from astropy.stats import PointMeasures
+
+        class CachedPointMeasures(PointMeasures):
+            # Astropy inspects the same fitness signature several times per candidate endpoint.
+            @cached_property
+            def _fitness_args(self):
+                return super()._fitness_args
+
+        edges = CachedPointMeasures(p0=args.p0).fit(time, flux.copy(), error)
         cuts = [0, *np.searchsorted(time, edges[1:-1]), n]
         return [
             (edges[k], edges[k + 1], i, j, np.average(flux[i:j], weights=error[i:j]**-2),
@@ -46,14 +57,20 @@ def segment(method, time, flux, error, args):
         import ruptures as rpt
 
         cost = method.removeprefix("pelt-")
+        pen = PELT_FACTORS[cost] * penalty
         data = np.column_stack((signal, np.ones(n), days)) if cost == "linear" else signal
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message=r"New behaviour in v1\.1\.5:.*",
                                     category=UserWarning, module=r"ruptures\.costs\.costnormal")
-            detector = rpt.Pelt(model=cost, min_size=args.min_size, jump=1)
-        ends = detector.fit(data).predict(
-            pen=PELT_FACTORS[cost] * penalty
-        )
+            # CostRbf has unit diagonal; KernelCPD clips self-similarity to exp(-0.01).
+            # Over K segments their costs differ by (n - K) * diagonal_delta.
+            diagonal_delta = -np.expm1(-0.01)
+            if cost == "rbf" and n >= 2 * args.min_size and pen > diagonal_delta:
+                detector = rpt.KernelCPD(kernel="rbf", min_size=args.min_size, jump=1)
+                pen -= diagonal_delta
+            else:
+                detector = rpt.Pelt(model=cost, min_size=args.min_size, jump=1)
+        ends = detector.fit(data).predict(pen=pen)
     elif method == "window":
         if n <= args.window_width:
             return []
@@ -92,6 +109,8 @@ def segment(method, time, flux, error, args):
 
 
 def plot_source(source, time, flux, error, fits, path, dpi):
+    from matplotlib.figure import Figure
+
     fig = Figure(figsize=(10, max(4, 2 * len(fits))), layout="constrained")
     axes = fig.subplots(len(fits), sharex=True, sharey=True, squeeze=False)[:, 0]
     fig.suptitle(source)
@@ -119,6 +138,35 @@ def plot_source(source, time, flux, error, fits, path, dpi):
     fig.savefig(path, dpi=dpi)
 
 
+def fit_source(item, methods, args):
+    source, obs = item
+    start = pytime.perf_counter()
+    time, flux, error = obs.sort_values("time_MJD")[["time_MJD", "flux", "flux_error"]].to_numpy(dtype=float).T
+    fits = {method: segment(method, time, flux, error, args) for method in methods}
+    return source, time, flux, error, fits, pytime.perf_counter() - start
+
+
+def source_fits(observations, methods, args, jobs):
+    groups = (item for item in observations.groupby("source", sort=False) if len(item[1]) >= 2)
+    fit = partial(fit_source, methods=methods, args=args)
+    with Pool(jobs) if jobs > 1 else nullcontext() as pool:
+        ordered_map = pool.imap if pool else map
+        remaining = args.limit
+        while remaining is None or remaining > 0:
+            # A short source can yield no segments. Only those with fits count toward --limit.
+            batch = groups if remaining is None else islice(groups, remaining)
+            successful = 0
+            attempted = 0
+            for result in ordered_map(fit, batch):
+                attempted += 1
+                if any(result[4].values()):
+                    successful += 1
+                    yield result
+            if remaining is None or attempted < remaining:
+                break
+            remaining -= successful
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("input_csv", help="combined cleaned light curves")
@@ -129,6 +177,8 @@ def main():
     ap.add_argument("--train-end-mjd", type=float, help="fit only observations before this MJD")
     ap.add_argument("--plots", type=int, default=0, help="maximum source PNGs (default: 0)")
     ap.add_argument("--dpi", type=int, default=300, help="PNG resolution (default: 300)")
+    ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1),
+                    help="parallel source fits (default: up to 4 CPUs; use 1 for serial)")
     ap.add_argument("--limit", type=int, help="fit at most this many sources")
     ap.add_argument("--p0", type=float, default=0.05)
     ap.add_argument("--min-size", type=int, default=10, help="minimum PELT segment detections")
@@ -136,6 +186,8 @@ def main():
     ap.add_argument("--window-width", type=int, default=40, help="total detections in each window")
     ap.add_argument("--hmm-states", type=int, default=2, help="number of Gaussian HMM states")
     args = ap.parse_args()
+    if args.jobs < 1:
+        ap.error("--jobs must be positive")
     if not 0 < args.p0 < 1:
         ap.error("--p0 must be between 0 and 1")
     if args.min_size < 3 or args.window_width < 4 or args.window_width % 2 or args.hmm_states < 2:
@@ -174,32 +226,20 @@ def main():
         total_sources = min(total_sources, args.limit)
     t_start = pytime.perf_counter()
 
-    for source, source_obs in observations.groupby("source", sort=False):
-        if args.limit is not None and fitted >= args.limit:
-            break
-        if len(source_obs) < 2:
-            continue
-        t0 = pytime.perf_counter()
-        time, flux, error = source_obs.sort_values("time_MJD")[
-            ["time_MJD", "flux", "flux_error"]
-        ].to_numpy(dtype=float).T
-        fits = {}
-        for method in methods:
-            segments = segment(method, time, flux, error, args)
-            fits[method] = segments
+    jobs = min(args.jobs, total_sources)
+    for source, time, flux, error, fits, dt in source_fits(observations, methods, args, jobs):
+        for method, segments in fits.items():
             for start, end, i, j, level, slope, state in segments:
                 mean = level if method == "bayesian-blocks" else flux[i:j].mean()
                 rows[method].append((source, method, start, end, j - i, mean, flux[i:j].std(),
                                      level, slope, state))
-        if any(fits.values()):
-            if fitted < args.plots:
-                path = args.out / f"{source}_{plot_tag}.png"
-                plot_source(source, time, flux, error, fits, path, args.dpi)
-            fitted += 1
-            dt = pytime.perf_counter() - t0
-            avg_dt = (pytime.perf_counter() - t_start) / fitted
-            eta_min = avg_dt * (total_sources - fitted) / 60.0
-            print(f"[{fitted}/{total_sources}] {source} ({dt:.1f}s | ETA: {eta_min:.1f} min)", flush=True)
+        if fitted < args.plots:
+            path = args.out / f"{source}_{plot_tag}.png"
+            plot_source(source, time, flux, error, fits, path, args.dpi)
+        fitted += 1
+        avg_dt = (pytime.perf_counter() - t_start) / fitted
+        eta_min = avg_dt * (total_sources - fitted) / 60.0
+        print(f"[{fitted}/{total_sources}] {source} ({dt:.1f}s | ETA: {eta_min:.1f} min)", flush=True)
 
     for method, method_rows in rows.items():
         result = pd.DataFrame(method_rows, columns=COLUMNS)
