@@ -15,34 +15,22 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
     # 1. Point-in-time & cadence features (strictly causal: uses <= t only)
     obs["log_flux_norm"] = np.log10(np.clip(obs["flux_norm"], 1e-6, None))
     obs["snr"] = obs["flux"] / obs["flux_error"].replace(0, np.nan)
-    obs["is_imputed_int"] = obs["is_imputed"].astype(int) if "is_imputed" in obs else 0
-
-    last_det_t = np.nan
-    days_since_det = np.full(len(obs), np.nan)
-    for i, (ti, imp) in enumerate(zip(t, obs["is_imputed_int"])):
-        if imp == 0:
-            last_det_t = ti
-        if np.isfinite(last_det_t):
-            days_since_det[i] = ti - last_det_t
-    obs["days_since_last_det"] = days_since_det.fillna(9999.0) if hasattr(days_since_det, "fillna") else np.nan_to_num(days_since_det, nan=9999.0)
 
     # 2. Causal trailing rolling features (15d, 30d, 90d lookback windows)
     fn_arr = obs["flux_norm"].to_numpy(dtype=float)
-    imp_arr = obs["is_imputed_int"].to_numpy(dtype=float)
 
     for win in (15, 30, 90):
         left_idx = np.searchsorted(t, t - win, side="left")
-        mean_fn, max_fn, std_fn, det_frac, slope_fn = [], [], [], [], []
+        mean_fn, max_fn, std_fn, n_obs_win, slope_fn = [], [], [], [], []
 
         for i, j0 in enumerate(left_idx):
             w_flux = fn_arr[j0 : i + 1]
-            w_imp = imp_arr[j0 : i + 1]
             w_t = t[j0 : i + 1]
 
             mean_fn.append(np.nanmean(w_flux))
             max_fn.append(np.nanmax(w_flux))
             std_fn.append(np.nanstd(w_flux) if len(w_flux) > 1 else 0.0)
-            det_frac.append(1.0 - np.mean(w_imp))
+            n_obs_win.append(len(w_flux))
             if len(w_t) >= 2 and (w_t[-1] - w_t[0]) > 0:
                 slope_fn.append((w_flux[-1] - w_flux[0]) / (w_t[-1] - w_t[0]))
             else:
@@ -51,7 +39,7 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
         obs[f"flux_norm_mean_{win}d"] = mean_fn
         obs[f"flux_norm_max_{win}d"] = max_fn
         obs[f"flux_norm_std_{win}d"] = std_fn
-        obs[f"det_frac_{win}d"] = det_frac
+        obs[f"n_obs_{win}d"] = n_obs_win
         obs[f"flux_trend_{win}d"] = slope_fn
 
     obs["flux_ratio_15d_to_90d"] = obs["flux_norm_mean_15d"] / obs["flux_norm_mean_90d"].replace(0, np.nan)

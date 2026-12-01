@@ -2,10 +2,9 @@
 
 Steps (following arXiv 2605.07680, Shah & Akbar):
   1. parse raw JSON -> tidy table
-  2. quality cuts: TS >= 4, flux > 0, finite flux error, flux <= 1e-4,
-     (extra) MINUIT convergence == 0
-  3. impute in the gaps
-  4. per-source normalisation by quiescent flux F_q = median of the lowest
+  2. quality cuts: TS >= 4, flux > 0, flux_error > 0, finite flux/error/TS,
+     flux <= 1e-4, (extra) MINUIT convergence == 0 (no imputation)
+  3. per-source normalisation by quiescent flux F_q = median of the lowest
      30% of TRAINING-period fluxes (only data before --train-end-mjd)
 
 Usage:
@@ -15,7 +14,6 @@ Usage:
 Parsing follows NASA's download.py: each field is a list of
 [time_MET, value] pairs (3-element entries use (v[2]-v[1])/2) and
 MJD = 51910 + 7.428703703703703e-4 + MET/86400.
-Not yet tested on real LCR files: run --inspect on one first.
 """
 import argparse
 import json
@@ -25,13 +23,14 @@ import numpy as np
 import pandas as pd
 
 FLUX_CAP = 1e-4        # ph cm^-2 s^-1, outlier cap used in the paper
-TS_MIN = 4.0 # Minimal test statistic (Would leave like it is)
+TS_MIN = 4.0           # Minimal test statistic
 QUIESCENT_FRAC = 0.30  # lowest 30% of training fluxes
 MIN_TRAIN_POINTS = 30
 
 
 def met_to_mjd(met):
     return 51910 + 7.428703703703703e-4 + np.asarray(met, dtype=float) / 86400.0
+
 
 def parse_raw(path):
     raw = json.loads(Path(path).read_text())
@@ -54,61 +53,47 @@ def parse_raw(path):
     return df
 
 
-def clean_and_impute(df, train_end_mjd, keep_nonconverged=False):
-    """Drop invalid detections; impute only true low-TS non-detections (ts < TS_MIN)."""
+def clean_detections(df, keep_nonconverged=False):
+    """Keep only valid, converged detections with TS >= TS_MIN; drop everything else."""
     for col in ("ts", "flux", "flux_error"):
         if col not in df:
             df[col] = np.nan
     n0 = len(df)
     reasons = {"n_raw": n0}
 
-    # 1. Hard drops: outliers, failed fits, missing TS, or corrupted high-TS rows
-    keep = df["flux"].isna() | df["flux"].le(FLUX_CAP)
-    reasons["flux_above_cap"] = int((~keep).sum())
-
+    # 1. Drop non-converged MINUIT fits
+    keep = pd.Series(True, index=df.index)
     if not keep_nonconverged and "fit_convergence" in df:
         conv = df["fit_convergence"].fillna(0).eq(0)
         reasons["fit_not_converged"] = int((keep & ~conv).sum())
         keep &= conv
 
+    # 2. Drop missing/non-finite TS or non-detections (TS < 4)
     has_ts = np.isfinite(df["ts"])
     reasons["missing_ts"] = int((keep & ~has_ts).sum())
     keep &= has_ts
 
-    is_detection = df["ts"].ge(TS_MIN)
-    valid_det_values = (
-        df["flux"].gt(0)
-        & df["flux_error"].gt(0)
-        & np.isfinite(df["flux"])
+    above_ts = df["ts"].ge(TS_MIN)
+    reasons["low_ts"] = int((keep & ~above_ts).sum())
+    keep &= above_ts
+
+    # 3. Drop corrupted flux / flux_error values (non-finite or non-positive)
+    valid_values = (
+        np.isfinite(df["flux"])
         & np.isfinite(df["flux_error"])
+        & df["flux"].gt(0)
+        & df["flux_error"].gt(0)
     )
-    corrupted_det = is_detection & ~valid_det_values
-    reasons["corrupted_detection"] = int((keep & corrupted_det).sum())
-    keep &= ~corrupted_det
+    reasons["corrupted_values"] = int((keep & ~valid_values).sum())
+    keep &= valid_values
+
+    # 4. Drop extreme flux outliers above FLUX_CAP
+    below_cap = df["flux"].le(FLUX_CAP)
+    reasons["flux_above_cap"] = int((keep & ~below_cap).sum())
+    keep &= below_cap
 
     df = df[keep].copy().reset_index(drop=True)
-
-    # 2. Compute minimum valid flux from training-period detections (ts >= TS_MIN)
-    is_valid = df["ts"].ge(TS_MIN)
-    train_valid_flux = df.loc[is_valid & (df["time_MJD"] < train_end_mjd), "flux"]
-    if train_valid_flux.empty:
-        train_valid_flux = df.loc[is_valid, "flux"]
-
-    min_flux = float(train_valid_flux.min()) if not train_valid_flux.empty else np.nan
-    fill_val = 0.5 * min_flux
-
-    # 3. Impute ONLY where test statistic is too small (ts < TS_MIN)
-    low_ts = ~is_valid
-    df["is_imputed"] = low_ts
-    df.loc[low_ts, "flux"] = fill_val
-    df.loc[low_ts, "flux_error"] = fill_val
-
-    reasons.update(
-        n_kept=len(df),
-        n_imputed=int(low_ts.sum()),
-        min_valid_flux=min_flux,
-        imputed_flux_val=fill_val,
-    )
+    reasons["n_kept"] = len(df)
     return df, reasons
 
 
@@ -125,7 +110,7 @@ def process_source(path, train_end_mjd, keep_nonconverged=False):
     df = parse_raw(path)
     raw_min_gap = float(df["time_MJD"].diff().min())
 
-    clean, reasons = clean_and_impute(df, train_end_mjd, keep_nonconverged)
+    clean, reasons = clean_detections(df, keep_nonconverged)
     clean.insert(0, "source", source)
     clean["gap_days"] = clean["time_MJD"].diff()
 
@@ -137,6 +122,7 @@ def process_source(path, train_end_mjd, keep_nonconverged=False):
     reasons.update(
         source=source,
         F_q=fq,
+        n_train_kept=int((clean["time_MJD"] < train_end_mjd).sum()),
         raw_min_gap_days=raw_min_gap,
         median_gap_days=float(clean["gap_days"].median()),
     )

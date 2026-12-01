@@ -1,5 +1,6 @@
 """Segment each source in the combined cleaned Fermi-LAT light curves."""
 import argparse
+import time as pytime
 import warnings
 from pathlib import Path
 
@@ -168,11 +169,17 @@ def main():
     rows = {method: [] for method in methods}
     plot_tag = "_".join(methods)
     fitted = 0
+    total_sources = observations["source"].nunique()
+    if args.limit is not None:
+        total_sources = min(total_sources, args.limit)
+    t_start = pytime.perf_counter()
+
     for source, source_obs in observations.groupby("source", sort=False):
         if args.limit is not None and fitted >= args.limit:
             break
         if len(source_obs) < 2:
             continue
+        t0 = pytime.perf_counter()
         time, flux, error = source_obs.sort_values("time_MJD")[
             ["time_MJD", "flux", "flux_error"]
         ].to_numpy(dtype=float).T
@@ -189,6 +196,10 @@ def main():
                 path = args.out / f"{source}_{plot_tag}.png"
                 plot_source(source, time, flux, error, fits, path, args.dpi)
             fitted += 1
+            dt = pytime.perf_counter() - t0
+            avg_dt = (pytime.perf_counter() - t_start) / fitted
+            eta_min = avg_dt * (total_sources - fitted) / 60.0
+            print(f"[{fitted}/{total_sources}] {source} ({dt:.1f}s | ETA: {eta_min:.1f} min)", flush=True)
 
     for method, method_rows in rows.items():
         result = pd.DataFrame(method_rows, columns=COLUMNS)
@@ -197,7 +208,7 @@ def main():
             result["train_end_MJD"] = args.train_end_mjd
         result.to_csv(args.out / f"segments_{method}.csv", index=False)
     print(f"Fitted {fitted} sources. Wrote {len(rows)} CSVs and "
-          f"{min(fitted, args.plots)} PNGs to {args.out}.")
+          f"{min(fitted, args.plots)} PNGs to {args.out}.", flush=True)
 
 
 if __name__ == "__main__":

@@ -10,11 +10,11 @@ INPUT_CSV = Path("cleaned/cleaned_min300.csv")
 STEPS = [
     (
         "1/4 Fitting full-timeline segments on all observations",
-        ["src/segment_light_curves.py", str(INPUT_CSV), "--mode", "all"],
+        ["src/segment_light_curves.py", str(INPUT_CSV), "--mode", "bayesian-blocks"],
     ),
     (
         "2/4 Fitting training-period segments (MJD < 59910)",
-        ["src/segment_light_curves.py", str(INPUT_CSV), "--mode", "all", "--train-end-mjd", "59910"],
+        ["src/segment_light_curves.py", str(INPUT_CSV), "--mode", "bayesian-blocks", "--train-end-mjd", "59910"],
     ),
     (
         "3/4 Classifying flare events across all observations",
