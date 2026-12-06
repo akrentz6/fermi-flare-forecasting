@@ -19,8 +19,12 @@ for the shared snapshot (downloaded 17 November 2026).
 
 ## Status
 - Done: source list, download of 1,521 sources, cleaning and normalisation.
-- Available: segmentation and exploratory flare labelling.
-- Not started: features, forecasting model, evaluation.
+- Done: segmentation and flare labelling (Bayesian Blocks events used for targets).
+- Done: 90-day forecast dataset with causal rolling features.
+- Done: climatology, LightGBM, discrete-time hazard and TCN models, evaluated on
+  known and unseen sources (test period from MJD 59910).
+- In progress: flare-history features, model averaging, leakage check
+  (see `src/experiments/`).
 
 ## How to run
 Python 3.13 with the packages in `requirements.txt`. Run from the repo root.
