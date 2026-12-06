@@ -23,7 +23,7 @@ def lightcurve_plot(data):
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
     
     plt.tight_layout()
-    plt.show()
+    return ax
 
 # Convert julian dates for plotting
 def julian_convert(dates): 
