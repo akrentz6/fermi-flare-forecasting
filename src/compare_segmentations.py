@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import itertools
 import inspect
-import re
 import sys
 from pathlib import Path
 from typing import Optional
@@ -14,6 +13,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import MaxNLocator, FuncFormatter
+from segment_light_curves import read_observations, read_segment_table
 
 # Shared visual identity only; statistical calculations are unchanged.
 METHOD_COLOURS = dict(zip(
@@ -76,264 +76,36 @@ def _annotate_matrix(ax, array, image, *, precision=2):
 
 
 
-METHOD_FILES = {
-    "Bayesian Blocks": "segments_bayesian-blocks.csv",
-    "PELT-linear": "segments_pelt-linear.csv",
-    "PELT-RBF": "segments_pelt-rbf.csv",
-    "PELT-normal": "segments_pelt-normal.csv",
-    "Window": "segments_window.csv",
-    "HMM": "segments_hmm.csv",
+METHOD_IDS = {
+    "Bayesian Blocks": "bayesian-blocks",
+    "PELT-linear": "pelt-linear",
+    "PELT-RBF": "pelt-rbf",
+    "PELT-normal": "pelt-normal",
+    "Window": "window",
+    "HMM": "hmm",
 }
 
-METHOD_ORDER = list(METHOD_FILES)
-
-ALIASES = {
-    "source": [
-        "source", "source_name", "source_id", "src_name", "name",
-        "sourcekey", "4fgl_name",
-    ],
-    "time": [
-        "time_MJD", "time_mjd", "mjd", "time", "t_mjd", "t",
-    ],
-    "flux": [
-        "flux", "flux_value", "photon_flux", "flux_ph_cm2_s",
-        "flux_100_300000", "flux_0p1_300",
-    ],
-    "error": [
-        "flux_error", "flux_err", "flux_uncertainty", "uncertainty",
-        "error", "flux_sigma", "flux_unc",
-    ],
-    "start_time": [
-        "segment_start_mjd", "start_mjd", "start_time_mjd",
-        "segment_start_time", "start_time", "t_start_mjd", "t_start",
-    ],
-    "end_time": [
-        "segment_end_mjd", "end_mjd", "end_time_mjd",
-        "segment_end_time", "end_time", "t_end_mjd", "t_end",
-    ],
-    "start_index": [
-        "start_idx", "start_index", "first_index", "i_start",
-        "start_bin", "start_observation",
-    ],
-    "end_index": [
-        "end_idx", "end_index", "last_index", "i_end",
-        "end_bin", "end_observation",
-    ],
-    "generic_start": ["segment_start", "start"],
-    "generic_end": ["segment_end", "end"],
-    "fitted_flux": [
-        "fitted_flux", "fit_flux", "fitted_value", "mean_flux",
-        "segment_flux", "level", "predicted_flux",
-    ],
-    "slope": [
-        "slope_per_day", "slope_day", "slope", "trend_slope",
-        "flux_slope_per_day",
-    ],
-    "state": ["state", "hmm_state", "hidden_state", "latent_state"],
-    "reference_time": [
-        "fit_reference_mjd", "reference_time_mjd", "reference_time",
-        "center_time_mjd", "centre_time_mjd", "center_time",
-        "centre_time", "time_center", "time_centre", "t_ref",
-        "segment_center_mjd", "segment_centre_mjd",
-    ],
-}
-
-
-def _normalise_name(value: object) -> str:
-    return re.sub(r"[^a-z0-9]", "", str(value).lower())
-
-
-def _find_column(
-    frame: pd.DataFrame,
-    aliases: list[str],
-    *,
-    required: bool = False,
-    description: str = "",
-) -> Optional[str]:
-    by_normalised = {_normalise_name(c): c for c in frame.columns}
-    for alias in aliases:
-        match = by_normalised.get(_normalise_name(alias))
-        if match is not None:
-            return match
-    if required:
-        raise ValueError(
-            f"Could not identify {description or aliases[0]} column. "
-            f"Available columns: {list(frame.columns)}"
-        )
-    return None
-
-
-def _numeric(series: pd.Series) -> pd.Series:
-    return pd.to_numeric(series, errors="coerce")
-
+METHOD_ORDER = list(METHOD_IDS)
 
 def _read_observations(path: Path) -> pd.DataFrame:
-    if not path.exists():
-        raise FileNotFoundError(f"Cleaned observation file not found: {path}")
-
-    raw = pd.read_csv(path)
-    source_col = _find_column(raw, ALIASES["source"], required=True, description="source")
-    time_col = _find_column(raw, ALIASES["time"], required=True, description="MJD/time")
-    flux_col = _find_column(raw, ALIASES["flux"], required=True, description="flux")
-    error_col = _find_column(raw, ALIASES["error"])
-
-    out = pd.DataFrame({
-        "source": raw[source_col].astype(str).str.strip(),
-        "time": _numeric(raw[time_col]),
-        "flux": _numeric(raw[flux_col]),
-    })
-    out["error"] = _numeric(raw[error_col]) if error_col else np.nan
-    out = out.replace([np.inf, -np.inf], np.nan)
-    out = out.dropna(subset=["source", "time", "flux"])
-    out = out[out["source"] != ""]
-    out = out.sort_values(["source", "time"], kind="mergesort").reset_index(drop=True)
-
-    if out.empty:
-        raise ValueError(f"No valid source/time/flux rows found in {path}")
-
-    print(
-        f"Loaded {len(out):,} cleaned detections from {path} "
-        f"({out['source'].nunique():,} sources)."
-    )
-    if error_col is None:
-        print("WARNING: no flux-error column found; standardised residual diagnostics will be skipped.")
-    else:
-        n_bad = int((~np.isfinite(out["error"]) | (out["error"] <= 0)).sum())
-        print(f"Rows with missing/non-positive flux errors (excluded from standardised residuals): {n_bad:,}")
-
-    return out
+    observations = read_observations(path).rename(columns={"time_MJD": "time", "flux_error": "error"})
+    if observations.empty:
+        raise ValueError(f"No valid observations found in {path}")
+    print(f"Loaded {len(observations):,} cleaned detections from {path} "
+          f"({observations['source'].nunique():,} sources).")
+    return observations
 
 
-def _infer_time_or_index(
-    values: pd.Series,
-    observations: pd.DataFrame,
-    explicit_time: bool,
-    explicit_index: bool,
-) -> str:
-    if explicit_time:
-        return "time"
-    if explicit_index:
-        return "index"
-
-    vals = _numeric(values).dropna()
-    if vals.empty:
-        raise ValueError("Segment start/end column contains no numeric values.")
-
-    # MJD and MET values are far larger than within-source observation indices.
-    if float(vals.abs().median()) > 10_000:
-        return "time"
-
-    n_max = int(observations.groupby("source").size().max())
-    integer_like = np.all(np.isclose(vals.to_numpy(), np.round(vals.to_numpy())))
-    if integer_like and vals.min() >= 0 and vals.max() <= n_max:
-        return "index"
-
-    # If generic values overlap the observed time range, interpret them as times.
-    t_min, t_max = observations["time"].min(), observations["time"].max()
-    if vals.min() >= t_min - 5 and vals.max() <= t_max + 5:
-        return "time"
-
-    raise ValueError(
-        "Could not infer whether generic segment start/end columns are times or "
-        "indices. Rename them to start_MJD/end_MJD or start_idx/end_idx."
-    )
-
-
-def _read_segments(
-    path: Path,
-    method: str,
-    observations: pd.DataFrame,
-) -> pd.DataFrame:
-    if not path.exists():
-        raise FileNotFoundError(f"Segmentation output not found: {path}")
-
-    raw = pd.read_csv(path)
-    source_col = _find_column(raw, ALIASES["source"], required=True, description="segment source")
-    start_time_col = _find_column(raw, ALIASES["start_time"])
-    end_time_col = _find_column(raw, ALIASES["end_time"])
-    start_idx_col = _find_column(raw, ALIASES["start_index"])
-    end_idx_col = _find_column(raw, ALIASES["end_index"])
-    generic_start_col = _find_column(raw, ALIASES["generic_start"])
-    generic_end_col = _find_column(raw, ALIASES["generic_end"])
-
-    start_col = start_time_col or start_idx_col or generic_start_col
-    end_col = end_time_col or end_idx_col or generic_end_col
-    if start_col is None or end_col is None:
-        raise ValueError(
-            f"{path.name}: could not identify segment start/end columns. "
-            f"Available columns: {list(raw.columns)}"
-        )
-
-    fitted_col = _find_column(raw, ALIASES["fitted_flux"], required=True, description="fitted_flux")
-    slope_col = _find_column(raw, ALIASES["slope"])
-    ref_col = _find_column(raw, ALIASES["reference_time"])
-    state_col = _find_column(raw, ALIASES["state"])
-
-    # Explicitly named time/index columns take precedence. Generic start/end
-    # columns are inferred from their scale and the source observation counts.
-    kind = _infer_time_or_index(
-        raw[start_col],
-        observations,
-        explicit_time=(start_col == start_time_col),
-        explicit_index=(start_col == start_idx_col),
-    )
-    end_kind = _infer_time_or_index(
-        raw[end_col],
-        observations,
-        explicit_time=(end_col == end_time_col),
-        explicit_index=(end_col == end_idx_col),
-    )
-    if kind != end_kind:
-        raise ValueError(f"{path.name}: start and end columns appear to use different units.")
-
-    out = pd.DataFrame({
-        "source": raw[source_col].astype(str).str.strip(),
-        "start_value": _numeric(raw[start_col]),
-        "end_value": _numeric(raw[end_col]),
-        "fitted_flux": _numeric(raw[fitted_col]),
-    })
-    out["slope_per_day"] = _numeric(raw[slope_col]) if slope_col else 0.0
-    out["explicit_reference_time"] = _numeric(raw[ref_col]) if ref_col else np.nan
-    out["state"] = _numeric(raw[state_col]) if state_col else np.nan
-    out["source_row"] = np.arange(len(out))
-    out = out.dropna(subset=["source", "start_value", "end_value", "fitted_flux"])
-    out = out[out["source"] != ""]
-
-    # Convert index-based boundaries to the corresponding observation times.
-    if kind == "index":
-        converted = []
-        obs_groups = {
-            source: group.sort_values("time").reset_index(drop=True)
-            for source, group in observations.groupby("source", sort=False)
-        }
-        for row in out.itertuples(index=False):
-            group = obs_groups.get(row.source)
-            if group is None or group.empty:
-                converted.append((np.nan, np.nan))
-                continue
-            i0, i1 = int(round(row.start_value)), int(round(row.end_value))
-            if i0 < 0 or i1 < 0 or i0 >= len(group) or i1 >= len(group):
-                converted.append((np.nan, np.nan))
-                continue
-            converted.append((float(group.loc[i0, "time"]), float(group.loc[i1, "time"])))
-        out[["start", "end"]] = pd.DataFrame(converted, index=out.index)
-    else:
-        out["start"] = out["start_value"]
-        out["end"] = out["end_value"]
-
-    out = out.dropna(subset=["start", "end"])
-    out = out[out["end"] >= out["start"]]
-    out["method"] = method
-    out = out.sort_values(["source", "start", "end"]).reset_index(drop=True)
-
-    if out.empty:
-        raise ValueError(f"No valid segments found in {path}")
-
-    print(
-        f"Loaded {len(out):,} segments for {method} "
-        f"({out['source'].nunique():,} sources; boundaries interpreted as {kind})."
-    )
-    return out
+def _read_segments(directory: Path, method: str) -> pd.DataFrame:
+    method_id = METHOD_IDS[method]
+    path = directory / f"segments_{method_id}.csv"
+    segments = read_segment_table(path, method_id).rename(columns={"start_MJD": "start", "end_MJD": "end"})
+    if segments.empty:
+        raise ValueError(f"No segments found in {path}")
+    segments["method"] = method
+    print(f"Loaded {len(segments):,} segments for {method} "
+          f"({segments['source'].nunique():,} sources).")
+    return segments
 
 
 def _assign_observations(
@@ -368,9 +140,6 @@ def _segment_reference_time(
     slope_per_day from an OLS regression with an intercept. The fitted line
     therefore passes through (mean(time[i:j]), mean(flux[i:j])).
     """
-    explicit = segment_row["explicit_reference_time"]
-    if np.isfinite(explicit):
-        return float(explicit)
     if assigned_obs.empty:
         return float((segment_row["start"] + segment_row["end"]) / 2.0)
     return float(assigned_obs["time"].mean())
@@ -1936,7 +1705,7 @@ def main() -> None:
         "--bootstrap-replicates",
         type=int,
         default=2000,
-        help="Number of source-bootstrap replicates for 95% intervals (default: 2000).",
+        help="Number of source-bootstrap replicates for 95%% intervals (default: 2000).",
     )
     parser.add_argument(
         "--random-seed",
@@ -1963,11 +1732,7 @@ def main() -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     observations = _read_observations(observations_path)
-    all_segments: dict[str, pd.DataFrame] = {}
-    for method, filename in METHOD_FILES.items():
-        all_segments[method] = _read_segments(
-            segmentation_dir / filename, method, observations
-        )
+    all_segments = {method: _read_segments(segmentation_dir, method) for method in METHOD_ORDER}
 
     source_observations = {
         source: group.sort_values("time").reset_index(drop=True)

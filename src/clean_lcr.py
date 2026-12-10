@@ -9,6 +9,7 @@ FLUX_CAP = 1e-4        # ph cm^-2 s^-1, outlier cap used in the paper
 TS_MIN = 4.0           # Minimal test statistic
 QUIESCENT_FRAC = 0.30  # lowest 30% of training fluxes
 MIN_TRAIN_POINTS = 30
+REJECTION_COLUMNS = ("fit_not_converged", "missing_ts", "low_ts", "corrupted_values", "flux_above_cap")
 
 
 def met_to_mjd(met):
@@ -42,7 +43,7 @@ def clean_detections(df, keep_nonconverged=False):
         if col not in df:
             df[col] = np.nan
     n0 = len(df)
-    reasons = {"n_raw": n0}
+    reasons = {"n_raw": n0, **dict.fromkeys(REJECTION_COLUMNS, 0)}
 
     # 1. Drop non-converged MINUIT fits
     keep = pd.Series(True, index=df.index)
@@ -105,6 +106,7 @@ def process_source(path, train_end_mjd, keep_nonconverged=False):
     reasons.update(
         source=source,
         F_q=fq,
+        train_end_mjd=train_end_mjd,
         n_train_kept=int((clean["time_MJD"] < train_end_mjd).sum()),
         raw_min_gap_days=raw_min_gap,
         median_gap_days=float(clean["gap_days"].median()),
@@ -132,6 +134,10 @@ def main():
     a = ap.parse_args()
 
     files = sorted(Path(a.raw_dir).glob("*.json"))
+    if not files:
+        ap.error(f"no raw JSON files found in {a.raw_dir}")
+    if not np.isfinite(a.train_end_mjd):
+        ap.error("--train-end-mjd must be finite")
     if a.inspect:
         inspect(files[0])
         return

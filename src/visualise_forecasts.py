@@ -19,7 +19,20 @@ from plotly.offline import get_plotlyjs
 from sklearn.metrics import (average_precision_score, roc_auc_score,
                              precision_recall_curve, roc_curve)
 
+from build_forecast_dataset import flare_outcomes, onset_in_window
+from models.forecast_targets import (
+    MIN_FLARE_OBSERVATIONS, ONSET_TARGET, TRIGGER_DAYS, TRIGGER_TARGET, WATCH_DAYS, WATCH_TARGET,
+)
+
 KEY = ['source', 'time_MJD']
+TARGETS = {ONSET_TARGET: ('onset', WATCH_DAYS), 'target_flare_90d': ('onset', WATCH_DAYS),
+           WATCH_TARGET: ('watch', WATCH_DAYS), TRIGGER_TARGET: ('trigger', TRIGGER_DAYS)}
+TASK_NAMES = {'onset': 'Flare onset', 'watch': 'WATCH', 'trigger': 'TRIGGER'}
+TASK_OUTCOMES = {
+    'onset': 'a flare onset',
+    'watch': f'at least {MIN_FLARE_OBSERVATIONS} observations during catalogue flares',
+    'trigger': f'the onset of a flare with at least {MIN_FLARE_OBSERVATIONS} observations',
+}
 BASELINES = ('climatology', 'pooled')
 COLORS = {'tcn': '#0072B2', 'lightgbm': '#009E73', 'discrete_hazard': '#CC79A7',
           'climatology': '#666666', 'pooled': '#B49A74'}
@@ -58,13 +71,14 @@ def load_runs(path):
             parts = PurePosixPath(name).parts
             if len(parts) < 3:
                 raise ValueError(f'Expected MODEL/SPLIT/predictions.csv: {name}')
-            model, split = parts[-3:-1]
+            model_dir, split = parts[-3:-1]
             df = read(name)
-            targets = [c for c in df if re.fullmatch(r'target_flare_\d+d', c)]
+            targets = [c for c in df if c in TARGETS]
             if len(targets) != 1:
-                raise ValueError(f'{name}: expected exactly one target_flare_<N>d column')
+                raise ValueError(f'{name}: expected exactly one forecast target from {", ".join(TARGETS)}')
             target = targets[0]
-            h = int(re.search(r'\d+', target).group())
+            task, horizon = TARGETS[target]
+            model = model_dir if model_dir in df else model_dir.removesuffix(f'_{task}')
             cols = [m for m in (*BASELINES, model) if m in df]
             cols = list(dict.fromkeys(cols))
             if model not in cols or not set(KEY).issubset(df):
@@ -79,7 +93,7 @@ def load_runs(path):
                 if not np.isfinite(df[m]).all() or not df[m].between(0, 1).all():
                     raise ValueError(f'{name}: invalid probability in {m}')
             metrics = meta(str(PurePosixPath(name).with_name('metrics.json')))
-            runs[h, split].append((name, df.set_index(KEY).sort_index(), cols, metrics))
+            runs[task, horizon, split].append((name, model, df.set_index(KEY).sort_index(), cols, metrics))
     finally:
         if archive:
             archive.close()
@@ -90,12 +104,11 @@ def load_runs(path):
 
 def combine(entries):
     """Use an identical forecast cohort; never silently inner-join or average runs."""
-    first = entries[0][1]
+    first = entries[0][2]
     df = first[['target']].copy()
     metadata = {}
     primary = set()
-    for name, data, cols, metrics in entries:
-        model = PurePosixPath(name).parts[-3]
+    for name, model, data, cols, metrics in entries:
         if model in primary:
             raise ValueError(f'Duplicate run for {model}; select one experiment directory')
         primary.add(model)
@@ -128,7 +141,23 @@ def read_optional(path, required):
     return df
 
 
-def prepare_sources(df, models, thresholds, obs, events, horizon):
+def verify_targets(source, task, horizon, origins, saved, observations, event_times):
+    if task == 'onset':
+        expected = onset_in_window(np.sort(event_times[:, 0]), origins, horizon)
+    else:
+        times = np.sort(observations.time_MJD.to_numpy(float)) if observations is not None else np.array([])
+        positions = np.searchsorted(times, origins)
+        if (positions == len(times)).any() or not np.array_equal(times[positions], origins):
+            raise ValueError(f'{source}: forecast origins do not match the supplied light curve; '
+                             'provide the observations used to train these models, or --no-events')
+        target = WATCH_TARGET if task == 'watch' else TRIGGER_TARGET
+        expected = flare_outcomes(times, *event_times.T)[target][positions]
+    if not np.array_equal(expected, saved):
+        raise ValueError(f'{source}: supplied catalogue does not reproduce the saved {task} targets; '
+                         'provide the matching catalogue or use --no-events')
+
+
+def prepare_sources(df, models, thresholds, obs, events, task, horizon, show_flux):
     out, rows, examples = {}, [], []
     obs_groups = {} if obs is None else dict(tuple(obs.groupby('source')))
     event_groups = {} if events is None else dict(tuple(events.groupby('source')))
@@ -140,7 +169,7 @@ def prepare_sources(df, models, thresholds, obs, events, horizon):
                    'p': {m: g[m].tolist() for m in models}, 'events': [], 'flux': None}
         # Show outcomes after the last eligible forecast, including the full horizon.
         lo, hi = t[0], t[-1] + horizon
-        if source in obs_groups:
+        if show_flux and source in obs_groups:
             a = obs_groups[source]
             a = a[a.time_MJD.between(lo, hi)].sort_values('time_MJD')
             a = a[np.isfinite(a.time_MJD) & np.isfinite(a.flux)]
@@ -153,13 +182,10 @@ def prepare_sources(df, models, thresholds, obs, events, horizon):
             a = event_groups[source]
             a = a[(a.end_MJD >= lo) & (a.start_MJD <= hi)].sort_values('start_MJD')
             payload['events'] = a[['start_MJD', 'end_MJD']].to_numpy(float).tolist()
-        if events is not None:
-            starts = np.sort(event_groups[source].start_MJD.to_numpy(float)) if source in event_groups else np.array([])
-            target = (np.searchsorted(starts, t + horizon, side='right') >
-                      np.searchsorted(starts, t, side='right')).astype(int)
-            if not np.array_equal(target, y):
-                raise ValueError(f'{source}: supplied event catalogue does not reproduce the saved targets; '
-                                 'provide the catalogue used to train these models, or --no-events')
+        if events is not None and (task == 'onset' or obs is not None):
+            event_times = (event_groups[source][['start_MJD', 'end_MJD']].to_numpy(float)
+                           if source in event_groups else np.empty((0, 2)))
+            verify_targets(source, task, horizon, t, y, obs_groups.get(source), event_times)
         for m in models:
             p = g[m].to_numpy()
             brier = float(np.mean((p - y)**2))
@@ -210,7 +236,7 @@ def save(fig, path, dpi):
     plt.close(fig)
 
 
-def aggregate(df, models, palette, meta, scores, folder, horizon, split, dpi):
+def aggregate(df, models, palette, meta, scores, folder, task, horizon, split, dpi):
     y = df.target.to_numpy(int)
     bins = np.linspace(0, 1, 11)
     fig, ax = plt.subplots(figsize=(7.5, 6), layout='constrained')
@@ -227,7 +253,7 @@ def aggregate(df, models, palette, meta, scores, folder, horizon, split, dpi):
         table['model'] = m
         stats.append(table)
     ax.set(xlim=(0,1), ylim=(0,1), xlabel='Predicted probability', ylabel='Observed frequency',
-           title=f'{horizon}-day forecast calibration | {split}')
+           title=f'{horizon}-day {TASK_NAMES[task]} calibration | {split}')
     ax.xaxis.set_major_formatter(PercentFormatter(1)); ax.yaxis.set_major_formatter(PercentFormatter(1))
     ax.legend(fontsize=9); style(ax)
     save(fig, folder/'calibration.png', dpi)
@@ -237,7 +263,7 @@ def aggregate(df, models, palette, meta, scores, folder, horizon, split, dpi):
     fig, axs = plt.subplots(nrows,ncols, figsize=(4.6*ncols,3.5*nrows), squeeze=False,
                             sharex=True, sharey=True, layout='constrained')
     for ax,m in zip(axs.flat,models):
-        for v,c,l in [(0,'#0072B2','No onset'),(1,RED,'Onset within horizon')]:
+        for v,c,l in [(0,'#0072B2','Negative target'),(1,RED,'Positive target')]:
             x = df.loc[df.target == v,m].to_numpy()
             if len(x):
                 ax.hist(x, bins=bins, weights=np.ones(len(x))/len(x), histtype='stepfilled',
@@ -295,7 +321,7 @@ def aggregate(df, models, palette, meta, scores, folder, horizon, split, dpi):
     return result
 
 
-def static_source(source, d, models, palette, horizon, split, path, dpi, gap):
+def static_source(source, d, models, palette, task, horizon, split, path, dpi, gap):
     has_flux=d['flux'] is not None
     fig, axes=plt.subplots(3 if has_flux else 2,1,sharex=True,figsize=(12,7 if has_flux else 5.4),
                            gridspec_kw={'height_ratios':[2,2.5,0.8] if has_flux else [2.5,.8]},layout='constrained')
@@ -318,17 +344,17 @@ def static_source(source, d, models, palette, horizon, split, path, dpi, gap):
     target.set(ylim=(-.35,1.35),yticks=[0,1],yticklabels=['No','Yes'],ylabel='Actual\ntarget',xlabel='Time (MJD)')
     for a in axes: style(a)
     axes[-1].set_xlim(t[0]-3,t[-1]+horizon+3 if has_flux or d['events'] else t[-1]+3)
-    fig.suptitle(f'{source} | {split} | Flare onset within the next {horizon} days')
+    fig.suptitle(f'{source} | {split} | {horizon}-day {TASK_NAMES[task]} forecast')
     save(fig,path,dpi)
 
 
-# One offline Plotly explorer per horizon/split. No network, server or model files needed.
+# One offline Plotly explorer per task, horizon and split.
 HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Flare forecast explorer</title><style>
 body{font:15px system-ui,sans-serif;background:#f5f7fa;color:#172636;margin:0}main{max-width:1320px;margin:auto;padding:24px}h1{margin:4px 0}h2{font-size:19px;margin:0 0 12px}p{line-height:1.5}section{background:white;border:1px solid #dce2e9;border-radius:12px;padding:18px;margin:16px 0}label{font-weight:600}select,input,button{font:inherit;padding:7px;border:1px solid #c0cad6;border-radius:5px;background:white}input[type=checkbox]{margin:0 6px 0 0}button{cursor:pointer} .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center}.muted{color:#526477;font-size:13px}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.charts img{width:100%;height:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;text-align:right;border-bottom:1px solid #e2e7ed}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}#models{display:flex;gap:12px;flex-wrap:wrap}#plot{width:100%}a{color:#005e9c}.metric{font-weight:650} @media(max-width:600px){main{padding:10px}section{padding:10px}}
 </style><script>__PLOTLY__</script></head><body><main>
 <a href="../index.html">All experiments</a><h1>Gamma-ray flare forecasting</h1><p id="subtitle"></p>
-<section><h2>Explore individual sources</h2><p>Each prediction is the chance of a new flare starting in the next <b id="horizon"></b> days. Orange target points mean a flare did start in that future window; grey points mean it did not. They are not the dates of the flares themselves. Dotted vertical lines indicate catalogue onsets, when supplied.</p>
+<section><h2>Explore individual sources</h2><p id="target-description"></p>
 <div class="controls"><label>Find source <input id="search" placeholder="e.g. J0001" aria-label="Filter source names"></label><label>Source <select id="source"></select></label><label>Example <select id="example"><option value="">Choose an example</option></select></label></div>
 <p class="muted">Examples use median-ranked cases, not extreme cases. Warning examples classify individual forecast windows using the saved thresholds; they are not independent flare events or alert episodes.</p>
 <div class="controls"><div id="models"></div><label><input type="checkbox" id="warnings">Show threshold decisions</label><label><input type="checkbox" id="errors">Flux uncertainties</label></div><p class="muted" id="summary"></p><div id="plot"></div><p id="coverage" class="muted"></p></section>
@@ -336,7 +362,8 @@ body{font:15px system-ui,sans-serif;background:#f5f7fa;color:#172636;margin:0}ma
 <script id="payload" type="application/json">__DATA__</script><script>
 const D=JSON.parse(document.getElementById('payload').textContent), el=id=>document.getElementById(id), names=Object.keys(D.sources);
 const fmt=x=>x==null?'—':Number(x).toFixed(3), pct=x=>x==null?'—':(100*x).toFixed(1)+'%';
-el('horizon').textContent=D.horizon;el('subtitle').textContent=`${D.split==='known'?'Previously seen sources':D.split==='heldout'?'Held-out sources':D.split} · ${D.horizon}-day horizon · ${names.length} sources · ${D.n.toLocaleString()} forecast origins`;
+el('target-description').textContent=`Each prediction estimates the chance of ${D.outcome} in the next ${D.horizon} days. Orange target points mark positive forecast windows, and grey points mark negative ones. Dotted vertical lines indicate catalogue onsets when available.`;
+el('subtitle').textContent=`${D.split==='known'?'Previously seen sources':D.split==='heldout'?'Held-out sources':D.split} · ${D.horizon}-day ${D.taskName} · ${names.length} sources · ${D.n.toLocaleString()} forecast origins`;
 function option(s,v,t){const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)}
 function filter(){const old=el('source').value,q=el('search').value.toLowerCase();el('source').replaceChildren();names.filter(n=>n.toLowerCase().includes(q)).forEach(n=>option(el('source'),n,n));if([...el('source').options].some(o=>o.value===old))el('source').value=old;draw()}
 for(const [i,e] of D.examples.entries())option(el('example'),i,`${D.labels[e.model]} — ${e.category} — ${e.source}`);
@@ -356,7 +383,7 @@ if(flux){const f=d.flux;traces.push(trace(1,{x:f.t,y:f.v,type:'scatter',mode:'ma
 for(const m of selected){const x=[],p=[];for(let i=0;i<d.t.length;i++){if(i&&d.t[i]-d.t[i-1]>D.gap){x.push(null);p.push(null)}x.push(d.t[i]);p.push(d.p[m][i])}traces.push(trace(n,{x,y:p,type:'scatter',mode:'lines+markers',marker:{size:3},line:{color:D.colors[m],width:1.7,dash:['pooled','climatology'].includes(m)?'dash':'solid'},name:D.labels[m],connectgaps:false,hovertemplate:'MJD %{x:.2f}<br>Probability %{y:.1%}<extra>'+D.labels[m]+'</extra>'}));if(warning&&D.thresholds[m]!=null)shapes.push({type:'line',xref:axisRef(n,'x')+' domain',yref:axisRef(n,'y'),x0:0,x1:1,y0:D.thresholds[m],y1:D.thresholds[m],line:{color:D.colors[m],dash:'dot',width:1}})}
 Object.assign(layout[layoutAxis(n,'y')],{title:{text:'Predicted probability'},range:[0,1],tickformat:'.0%'});
 for(const [a,b] of d.events)shapes.push({type:'line',xref:axisRef(n,'x'),yref:axisRef(n,'y')+' domain',x0:a,x1:a,y0:0,y1:1,line:{color:'#D55E00',dash:'dot',width:1}});
-for(const v of [0,1]){const x=d.t.filter((t,i)=>d.y[i]===v);traces.push(trace(target,{x,y:x.map(()=>v),type:'scatter',mode:'markers',name:v?'Onset within horizon':'No onset within horizon',marker:{color:v?'#D55E00':'#8494A0',size:v?6:4},hovertemplate:'MJD %{x:.2f}<br>'+ (v?'Onset within horizon':'No onset within horizon')+'<extra></extra>'}))}
+for(const v of [0,1]){const x=d.t.filter((t,i)=>d.y[i]===v);traces.push(trace(target,{x,y:x.map(()=>v),type:'scatter',mode:'markers',name:v?'Positive target':'Negative target',marker:{color:v?'#D55E00':'#8494A0',size:v?6:4},hovertemplate:'MJD %{x:.2f}<br>'+ (v?'Positive target':'Negative target')+'<extra></extra>'}))}
 Object.assign(layout[layoutAxis(target,'y')],{title:{text:'Actual target'},range:[-.35,1.35],tickvals:[0,1],ticktext:['No','Yes']});
 if(warning){const ms=selected.filter(m=>D.thresholds[m]!=null);for(const [i,m] of ms.entries()){const x=d.t.filter((t,j)=>d.p[m][j]>=D.thresholds[m]);traces.push(trace(wn,{x,y:x.map(()=>i),type:'scatter',mode:'markers',marker:{color:D.colors[m],size:6,symbol:'square'},name:D.labels[m]+' threshold exceeded',showlegend:false,hovertemplate:'MJD %{x:.2f}<br>Threshold '+pct(D.thresholds[m])+'<extra>'+D.labels[m]+'</extra>'}))}Object.assign(layout[layoutAxis(wn,'y')],{title:{text:'Warning windows'},range:[-.6,Math.max(.6,ms.length-.4)],tickvals:ms.map((_,i)=>i),ticktext:ms.map(m=>D.labels[m])})}
 if(focus!=null)shapes.push({type:'line',xref:axisRef(n,'x'),yref:'paper',x0:focus,x1:focus,y0:0,y1:1,line:{color:'#222',dash:'dash',width:1}});
@@ -368,9 +395,10 @@ const table=document.createElement('table'), headers=['Model','Brier','Brier ski
 </script></body></html>'''
 
 
-def dashboard(folder, sources, models, palette, thresholds, examples, summary, horizon, split, gap, has_events):
+def dashboard(folder, sources, models, palette, thresholds, examples, summary, task, horizon, split, gap, has_events):
     payload={'sources':sources,'models':models,'colors':palette,'labels':{m:label(m) for m in models},
              'thresholds':thresholds,'examples':examples,'metrics':json.loads(summary.to_json(orient='records')),
+             'taskName':TASK_NAMES[task],'outcome':TASK_OUTCOMES[task],
              'horizon':horizon,'split':split,'n':sum(len(d['t']) for d in sources.values()),'gap':gap,'hasEvents':has_events}
     data=json.dumps(payload,separators=(',',':'),allow_nan=False).replace('<','\\u003c')
     images=''.join(f'<a href="{p}"><img src="{p}" alt="{p.replace("_"," ")}"></a>' for p in
@@ -379,13 +407,14 @@ def dashboard(folder, sources, models, palette, thresholds, examples, summary, h
 
 
 def compare_splits(results, out, dpi):
-    for horizon, frames in results.items():
+    for (task, horizon), frames in results.items():
         all_scores=pd.concat(frames,ignore_index=True)
-        all_scores.to_csv(out/f'comparison_{horizon}d.csv',index=False)
+        all_scores.to_csv(out/f'comparison_{task}_{horizon}d.csv',index=False)
         metrics=[('brier_skill','Brier skill vs climatology'),('roc_auc','Overall ROC-AUC'),
                  ('within_source_auc','Mean within-source ROC-AUC'),('event_recall','Event recall'),
                  ('false_alerts_per_source_year','False alerts / source-year'),('median_lead_days','Median warning lead (days)')]
         metrics=[(m,l) for m,l in metrics if m in all_scores and all_scores[m].notna().any()]
+        metrics = metrics or [('brier', 'Brier score')]
         fig,axs=plt.subplots((len(metrics)+1)//2,2,figsize=(13,3.5*((len(metrics)+1)//2)),squeeze=False,layout='constrained')
         for ax,(metric,title) in zip(axs.flat,metrics):
             pivot=all_scores.pivot(index='model',columns='split',values=metric)
@@ -397,8 +426,8 @@ def compare_splits(results, out, dpi):
             if metric in ('brier_skill','event_recall'):ax.yaxis.set_major_formatter(PercentFormatter(1))
             ax.legend(fontsize=8,title=None)
         for ax in list(axs.flat)[len(metrics):]:ax.set_visible(False)
-        fig.suptitle(f'{horizon}-day forecasts | comparison across test settings')
-        save(fig,out/f'comparison_{horizon}d.png',dpi)
+        fig.suptitle(f'{horizon}-day {TASK_NAMES[task]} | comparison across test settings')
+        save(fig,out/f'comparison_{task}_{horizon}d.png',dpi)
 
 
 def main():
@@ -416,31 +445,38 @@ def main():
     args=ap.parse_args()
     if args.gap_days<=0 or args.dpi<=0:ap.error('gap-days and dpi must be positive')
     runs=load_runs(args.predictions)
-    obs=None if args.no_light_curves else read_optional(args.light_curves,KEY+['flux'])
     events=None if args.no_events else read_optional(args.events,['source','start_MJD','end_MJD'])
     if events is not None and (not np.isfinite(events[['start_MJD','end_MJD']]).all().all() or (events.end_MJD<events.start_MJD).any()):
         raise ValueError('Invalid event intervals')
+    needs_observations = events is not None and any(task != 'onset' for task, _, _ in runs)
+    obs = read_optional(args.light_curves, KEY + ['flux']) if needs_observations or not args.no_light_curves else None
+    if needs_observations and obs is None:
+        print('Light curves unavailable; WATCH and TRIGGER targets will be displayed as saved.')
     args.out.mkdir(parents=True,exist_ok=True)
     links=[]; results=defaultdict(list)
-    for (h,split),entries in sorted(runs.items()):
+    for (task,h,split),entries in sorted(runs.items()):
         df,models,palette,thresholds,meta=combine(entries)
         safe_split=re.sub(r'[^\w-]','_',split)
-        folder=args.out/f'{h}d_{safe_split}';folder.mkdir(exist_ok=True)
-        sources,scores,examples=prepare_sources(df,models,thresholds,obs,events,h)
+        folder=args.out/f'{task}_{h}d_{safe_split}';folder.mkdir(exist_ok=True)
+        sources,scores,examples=prepare_sources(df,models,thresholds,obs,events,task,h,not args.no_light_curves)
         scores.to_csv(folder/'per_source_metrics.csv',index=False)
         pd.DataFrame(examples).to_csv(folder/'examples.csv',index=False)
-        summary=aggregate(df,models,palette,meta,scores,folder,h,split,args.dpi)
-        results[h].append(summary.assign(split=split))
-        dashboard(folder,sources,models,palette,thresholds,examples,summary,h,split,args.gap_days,events is not None)
+        summary=aggregate(df,models,palette,meta,scores,folder,task,h,split,args.dpi)
+        results[task,h].append(summary.assign(split=split))
+        dashboard(folder,sources,models,palette,thresholds,examples,summary,task,h,split,args.gap_days,events is not None)
         static=folder/'sources';static.mkdir(exist_ok=True)
         chosen=list(sources) if args.all_sources else sorted({e['source'] for e in examples}) or [next(iter(sources))]
         for s in chosen:
             filename=re.sub(r'[^\w.+-]','_',s)+'.png'
-            static_source(s,sources[s],models,palette,h,split,static/filename,args.dpi,args.gap_days)
-        links.append(f'<li><a href="{folder.name}/index.html">{h}-day — {html.escape(split)} ({len(sources)} sources)</a></li>')
+            static_source(s,sources[s],models,palette,task,h,split,static/filename,args.dpi,args.gap_days)
+        links.append(f'<li><a href="{folder.name}/index.html">{h}-day {TASK_NAMES[task]} — {html.escape(split)} ({len(sources)} sources)</a></li>')
         print(f'Wrote {folder} ({len(sources)} sources; {len(df):,} forecasts)',flush=True)
     compare_splits(results,args.out,args.dpi)
-    comparisons=''.join(f'<p><a href="comparison_{h}d.png">{h}-day comparison figure</a> · <a href="comparison_{h}d.csv">metrics CSV</a></p>' for h in sorted(results))
+    comparisons = ''.join(
+        f'<p><a href="comparison_{task}_{h}d.png">{h}-day {TASK_NAMES[task]} comparison</a> · '
+        f'<a href="comparison_{task}_{h}d.csv">metrics CSV</a></p>'
+        for task, h in sorted(results)
+    )
     (args.out/'index.html').write_text('<!doctype html><meta charset="utf-8"><title>Forecast visualisations</title><style>body{font:16px system-ui;max-width:850px;margin:40px auto;padding:20px}li{margin:14px 0}</style><h1>Gamma-ray flare forecast reports</h1><p>Select an experiment to explore the predicted probabilities and actual targets for every source.</p><ul>'+''.join(links)+'</ul><h2>Comparison across experiments</h2>'+comparisons,encoding='utf-8')
     print(f'Open {args.out / "index.html"}')
 

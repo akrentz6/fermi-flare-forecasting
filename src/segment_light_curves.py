@@ -19,11 +19,37 @@ COLUMNS = ["source", "method", "start_MJD", "end_MJD", "n_obs", "mean_flux",
 
 
 def read_observations(path):
-    """Read all observations (both measured detections and constant-imputed bins)."""
-    columns = ["source", "time_MJD", "ts", "flux", "flux_error"]
-    df = pd.read_csv(path, usecols=lambda c: c in columns)
-    df = df.replace([np.inf, -np.inf], np.nan).dropna(subset=["source", "time_MJD", "flux", "flux_error"])
+    """Read cleaned light-curve rows eligible for segmentation."""
+    required = ["source", "time_MJD", "flux", "flux_error"]
+    df = pd.read_csv(path, usecols=lambda c: c in required or c == "ts")
+    if missing := set(required).difference(df.columns):
+        raise ValueError(f"{path} lacks observation columns {', '.join(sorted(missing))}")
+    df = df.replace([np.inf, -np.inf], np.nan).dropna(subset=required)
     return df[(df["flux"] > 0) & (df["flux_error"] > 0)]
+
+
+def read_segment_table(path, method, train_end_mjd=None):
+    frame = pd.read_csv(path, dtype={"train_end_MJD": str})
+    if missing := set(COLUMNS).difference(frame.columns):
+        raise ValueError(f"{path} lacks segment columns {', '.join(sorted(missing))}")
+    if train_end_mjd is None:
+        if "train_end_MJD" in frame:
+            raise ValueError(f"{path} must contain full light-curve fits")
+    elif "train_end_MJD" not in frame or not frame["train_end_MJD"].map(float).eq(train_end_mjd).all():
+        raise ValueError(f"{path} must be fitted with --train-end-mjd {train_end_mjd:g}")
+
+    required_numbers = ["start_MJD", "end_MJD", "n_obs", "fitted_flux"]
+    if method == "pelt-linear":
+        required_numbers.append("slope_per_day")
+    if method == "hmm":
+        required_numbers.append("state")
+    numbers = frame[required_numbers].apply(pd.to_numeric, errors="coerce")
+    if (frame["source"].isna().any() or not frame["method"].eq(method).all()
+            or not np.isfinite(numbers.to_numpy(dtype=float)).all()
+            or (numbers["end_MJD"] < numbers["start_MJD"]).any()
+            or (numbers["n_obs"] <= 0).any() or (numbers["n_obs"] % 1 != 0).any()):
+        raise ValueError(f"{path} contains invalid {method} segments")
+    return frame
 
 
 def segment(method, time, flux, error, args):

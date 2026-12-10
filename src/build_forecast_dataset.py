@@ -70,6 +70,30 @@ def compute_causal_time_ewm(
     return w_mean, w_std, n_eff
 
 
+def flare_outcomes(times, starts, ends):
+    """Calculate retrospective targets at sorted observation times."""
+    n = len(times)
+    covered = np.zeros(n, dtype=np.int8)
+    event_starts, first, stop = event_bin_ranges(times, starts, ends)
+    for lo, hi in zip(first, stop):
+        covered[lo:hi] = 1
+
+    cumulative = np.r_[0, np.cumsum(covered, dtype=np.int64)]
+    window_end = np.searchsorted(times, times + WATCH_DAYS, side="right")
+    watch = cumulative[window_end] - cumulative[1:] >= MIN_FLARE_OBSERVATIONS
+    trigger = onset_in_window(np.sort(event_starts[stop - first >= MIN_FLARE_OBSERVATIONS]),
+                              times, TRIGGER_DAYS)
+    onset = onset_in_window(np.sort(starts), times, WATCH_DAYS)
+    return {"in_flare_now": covered, WATCH_TARGET: watch.astype(np.int8),
+            TRIGGER_TARGET: trigger.astype(np.int8), ONSET_TARGET: onset.astype(np.int8)}
+
+
+def onset_in_window(sorted_starts, origins, horizon):
+    return np.searchsorted(sorted_starts, origins + horizon, side="right") > np.searchsorted(
+        sorted_starts, origins, side="right"
+    )
+
+
 def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd: float) -> pd.DataFrame:
     obs = obs.sort_values("time_MJD").reset_index(drop=True).copy()
     t = obs["time_MJD"].to_numpy(dtype=float)
@@ -197,42 +221,12 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
     obs["elevated_and_accelerating"] = obs["log_flux_norm"] * (obs["flux_ratio_15d_to_90d"] - 1.0)
     obs["ewm_elevated_and_rising"] = np.log10(np.clip(obs["ewm_flux_7d"], 1e-6, None)) * np.clip(obs["ewm_macd_7d_60d"], -2.0, 2.0)
 
-    # 6. Retrospective outcomes from the catalogue.
-    in_flare_now = np.zeros(n, dtype=np.int8)
-    valid_onset_mjds = np.empty(0)
-    onset_90d = np.zeros(n, dtype=np.int8)
+    event_times = events[["start_MJD", "end_MJD"]].to_numpy(dtype=float) if not events.empty else np.empty((0, 2))
+    for name, values in flare_outcomes(t, *event_times.T).items():
+        obs[name] = values
+    obs["target_flare_90d"] = obs[WATCH_TARGET]
 
-    if not events.empty:
-        ev_start = events["start_MJD"].to_numpy(dtype=float)
-        ev_end = events["end_MJD"].to_numpy(dtype=float)
-        starts = np.sort(ev_start)
-        onset_90d[:] = (np.searchsorted(starts, t + WATCH_DAYS, side="right")
-                        > np.searchsorted(starts, t, side="right"))
-        starts, first, stop = event_bin_ranges(t, ev_start, ev_end)
-        for lo, hi in zip(first, stop):
-            in_flare_now[lo:hi] = 1
-        valid_onset_mjds = np.sort(starts[stop - first >= MIN_FLARE_OBSERVATIONS])
-
-    cum_flare = np.concatenate(([0], np.cumsum(in_flare_now, dtype=np.int64)))
-
-    fwd_start = np.arange(1, n + 1)
-    fwd_stop_90 = np.searchsorted(t, t + WATCH_DAYS, side="right")
-
-    target_watch_90d = ((cum_flare[fwd_stop_90] - cum_flare[fwd_start]) >= MIN_FLARE_OBSERVATIONS).astype(np.int8)
-
-    target_trigger_onset_45d = np.zeros(n, dtype=np.int8)
-    if valid_onset_mjds.size:
-        idx_after_t = np.searchsorted(valid_onset_mjds, t, side="right")
-        idx_by_45d = np.searchsorted(valid_onset_mjds, t + TRIGGER_DAYS, side="right")
-        target_trigger_onset_45d = (idx_by_45d > idx_after_t).astype(np.int8)
-
-    obs["in_flare_now"] = in_flare_now
-    obs[WATCH_TARGET] = target_watch_90d
-    obs[TRIGGER_TARGET] = target_trigger_onset_45d
-    obs[ONSET_TARGET] = onset_90d
-    obs["target_flare_90d"] = target_watch_90d
-
-    # 7. Drop right-censored tail rows (<90d before end of series) and apply leakage-free split
+    # Drop right-censored tail rows and apply the chronological split.
     train = t < train_end_mjd - WATCH_DAYS
     keep = (t <= t[-1] - WATCH_DAYS) & (train | (t >= train_end_mjd))
     result = obs.loc[keep].copy()
