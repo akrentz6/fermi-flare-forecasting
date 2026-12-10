@@ -13,7 +13,11 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import MaxNLocator, FuncFormatter
-from segment_light_curves import read_observations, read_segment_table
+
+if __package__:
+    from .segment_light_curves import read_observations, read_segment_table
+else:
+    from segment_light_curves import read_observations, read_segment_table
 
 # Shared visual identity only; statistical calculations are unchanged.
 METHOD_COLOURS = dict(zip(

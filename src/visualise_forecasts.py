@@ -19,10 +19,16 @@ from plotly.offline import get_plotlyjs
 from sklearn.metrics import (average_precision_score, roc_auc_score,
                              precision_recall_curve, roc_curve)
 
-from build_forecast_dataset import flare_outcomes, onset_in_window
-from models.forecast_targets import (
-    MIN_FLARE_OBSERVATIONS, ONSET_TARGET, TRIGGER_DAYS, TRIGGER_TARGET, WATCH_DAYS, WATCH_TARGET,
-)
+if __package__:
+    from .build_forecast_dataset import flare_outcomes, onset_in_window
+    from .models.forecast_targets import (
+        MIN_FLARE_OBSERVATIONS, ONSET_TARGET, TRIGGER_DAYS, TRIGGER_TARGET, WATCH_DAYS, WATCH_TARGET,
+    )
+else:
+    from build_forecast_dataset import flare_outcomes, onset_in_window
+    from models.forecast_targets import (
+        MIN_FLARE_OBSERVATIONS, ONSET_TARGET, TRIGGER_DAYS, TRIGGER_TARGET, WATCH_DAYS, WATCH_TARGET,
+    )
 
 KEY = ['source', 'time_MJD']
 TARGETS = {ONSET_TARGET: ('onset', WATCH_DAYS), 'target_flare_90d': ('onset', WATCH_DAYS),

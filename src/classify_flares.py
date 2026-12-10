@@ -5,9 +5,9 @@ import numpy as np
 import pandas as pd
 
 if __package__:
-    from .segment_light_curves import METHODS, read_observations
+    from .segment_light_curves import METHODS, read_observations, read_segment_table
 else:
-    from segment_light_curves import METHODS, read_observations
+    from segment_light_curves import METHODS, read_observations, read_segment_table
 
 BIN_DAYS = 3.0
 TIME_TOL = 1e-8
@@ -29,13 +29,7 @@ def read_segments(directory, methods, train_end=None):
     by_method = {}
     for method in methods:
         path = directory / f"segments_{method}.csv"
-        frame = pd.read_csv(path, dtype={"train_end_MJD": str})
-        if train_end is not None:
-            if ("train_end_MJD" not in frame or
-                    not frame["train_end_MJD"].map(float).eq(train_end).all()):
-                raise ValueError(f"{path} must be fitted with --train-end-mjd {train_end}")
-        elif "train_end_MJD" in frame:
-            raise ValueError(f"{path} must contain full light-curve fits")
+        frame = read_segment_table(path, method, train_end)
         by_method[method] = dict(tuple(frame.groupby("source", sort=False)))
     return by_method
 

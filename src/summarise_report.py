@@ -1,7 +1,10 @@
 import sys
 import pandas as pd
 
-from clean_lcr import REJECTION_COLUMNS
+if __package__:
+    from .clean_lcr import REJECTION_COLUMNS
+else:
+    from clean_lcr import REJECTION_COLUMNS
 
 df = pd.read_csv(sys.argv[1])
 
