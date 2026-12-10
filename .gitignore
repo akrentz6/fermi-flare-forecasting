@@ -227,6 +227,6 @@ source_file
 notes.txt
 data
 
-cleaned/.DS_Store
-cleaned/segmentation/.DS_Store
+.DS_Store
+**/matplotlib/fontlist-*.json
 cleaned/forecast_90d_dataset.csv
