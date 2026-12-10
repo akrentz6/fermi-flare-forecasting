@@ -1,21 +1,14 @@
-"""Small CPU causal dilated TCN on partial 90- or 360-day histories.
-
-python -B src/models/train_tcn.py --output-dir /tmp/lat-run
-python -B src/models/train_tcn.py --smoke --output-dir /tmp/lat-smoke
-A trailing three-day slot contains its most recent observed bin centre. Empty slots
-(including the outer purge) have a separate availability channel and zero values.
-Use --history-days 90 or --history-days 360 to fix the input length for an ablation.
-"""
 import argparse
 from functools import partial
+import numpy as np
+import pandas as pd
 
 if __package__:
-    from .train_climatology import HISTORY_FEATURES, S, T, Y, brier, np, pd, run
+    from .train_climatology import HISTORY_FEATURES, S, T, Y, brier, run
 else:
-    from train_climatology import HISTORY_FEATURES, S, T, Y, brier, np, pd, run
+    from train_climatology import HISTORY_FEATURES, S, T, Y, brier, run
 
 FEATURES = ["log_flux_norm", "flux_error_norm", "ts", "gap_days"]
-LEGACY_FEATURES = [*FEATURES[:3], "is_imputed_int"]
 
 
 class History:
@@ -26,12 +19,7 @@ class History:
         self.clock = t - t.min() + codes * (np.ptp(t) + 400)
         channels = [data.log_flux_norm, data.flux_error_norm, np.log1p(data.ts.clip(lower=0))]
         self.channels = ["log_flux_norm", "flux_error_norm", "log1p_ts"]
-        if "is_imputed_int" in data:
-            channels.append(data.is_imputed_int)
-            self.channels.append("is_imputed_int")
-            elapsed = data.groupby(S)[T].diff()
-        else:
-            elapsed = data.gap_days
+        elapsed = data.gap_days
         extra = [name for name in HISTORY_FEATURES if name in features]
         self.raw = np.column_stack([*channels, np.log1p(elapsed), *[data[name] for name in extra]])
         self.channels.extend(["log1p_elapsed_days", *extra, "observed_slot"])
@@ -43,9 +31,6 @@ class History:
         center = filled[fit_ids].mean(axis=0)
         scale = filled[fit_ids].std(axis=0)
         scale[scale == 0] = 1
-        # Keep the supplied low-TS flag binary, distinct from the slot availability.
-        if "is_imputed_int" in self.channels:
-            center[3], scale[3] = 0, 1
         values = ((filled-center)/scale).astype("float32")
         # A final all-zero row represents empty slots. Real rows have the mask set.
         observed = np.zeros((len(values) + 1, len(self.channels)), dtype="float32")
@@ -170,6 +155,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--history-days", type=int, choices=(90, 360))
     args, remaining = parser.parse_known_args()
-    run("tcn", FEATURES, partial(fit_model, history_days=args.history_days), __doc__,
-        legacy_features=LEGACY_FEATURES, history_features=HISTORY_FEATURES, argv=remaining)
-
+    run("tcn", FEATURES, partial(fit_model, history_days=args.history_days),
+        history_features=HISTORY_FEATURES, argv=remaining)

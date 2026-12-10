@@ -1,10 +1,14 @@
-"""Definitions shared by the dataset builder and the forecast evaluation."""
 import numpy as np
 
 ONSET_TARGET = "target_onset_90d"
 WATCH_TARGET, WATCH_DAYS = "target_watch_90d", 90
 TRIGGER_TARGET, TRIGGER_DAYS = "target_trigger_onset_45d", 45
 MIN_FLARE_OBSERVATIONS = 2
+TASKS = {
+    "onset": (ONSET_TARGET, WATCH_DAYS),
+    "watch": (WATCH_TARGET, WATCH_DAYS),
+    "trigger": (TRIGGER_TARGET, TRIGGER_DAYS),
+}
 
 
 def event_bin_ranges(times, starts, ends):

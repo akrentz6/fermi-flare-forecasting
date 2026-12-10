@@ -1,18 +1,3 @@
-"""Standalone multi-model & low-activity regime comparison for WATCH (90d) & TRIGGER (45d).
-
-Save as `src/models/compare_models_and_regimes.py` so existing `benchmark_watch_trigger.py`
-code and `results/xgboost_cohort_calibrated/` artifacts remain untouched.
-
-Outputs (written to `results/multimodel_regime_benchmark/`):
-1. `multi_model_comparison.csv` — Calibrated XGBoost vs. HistGradientBoosting, ExtraTrees,
-   and L2 Logistic Regression on the Bright Cohort & `4FGL_J1048.4+7143`.
-2. `low_activity_regime_comparison.csv` — Zero-shot transfer performance across
-   Moderate-Activity and Low-Activity blazars excluded from the bright training cohort.
-3. `4FGL_J1048.4+7143_all_models_overlay.png` — Direct overlay of WATCH & TRIGGER
-   probability curves across all 4 models on the target blazar.
-4. `<less_active_source>_low_activity_forecast.png` — 3-panel early-warning forecast on a
-   held-out low/moderate-activity blazar.
-"""
 import argparse
 import time
 from pathlib import Path
@@ -36,87 +21,19 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import GroupKFold, GridSearchCV
 
-if __package__:
-    from .train_climatology import HISTORY_FEATURES
-else:
-    from train_climatology import HISTORY_FEATURES
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-try:
-    from xgboost import XGBClassifier
-except ImportError as exc:
-    raise ImportError("xgboost is required. Install it with `pip install xgboost`.") from exc
+if __package__:
+    from .forecast_targets import MIN_FLARE_OBSERVATIONS, TASKS, TRIGGER_TARGET, WATCH_DAYS, WATCH_TARGET
+    from .train_climatology import TRAIN_END_MJD
+    from .xgboost_forecast import FEATURES, XGBOOST_HISTORY_FEATURES, xgboost_spec
+else:
+    from forecast_targets import MIN_FLARE_OBSERVATIONS, TASKS, TRIGGER_TARGET, WATCH_DAYS, WATCH_TARGET
+    from train_climatology import TRAIN_END_MJD
+    from xgboost_forecast import FEATURES, XGBOOST_HISTORY_FEATURES, xgboost_spec
 
-FEATURE_COLS = [
-    "gap_days",
-    "flux_error_norm",
-    "log_flux_norm",
-    "flux_norm_mean_15d",
-    "flux_norm_max_15d",
-    "flux_norm_std_15d",
-    "n_obs_15d",
-    "flux_trend_15d",
-    "flux_norm_mean_30d",
-    "flux_norm_max_30d",
-    "flux_norm_std_30d",
-    "n_obs_30d",
-    "flux_trend_30d",
-    "max_gap_30d",
-    "inv_var_mean_30d",
-    "flux_norm_mean_90d",
-    "flux_norm_max_90d",
-    "flux_norm_std_90d",
-    "n_obs_90d",
-    "flux_trend_90d",
-    "time_since_window_max_90d",
-    "flux_norm_mean_365d",
-    "flux_norm_max_365d",
-    "flux_norm_std_365d",
-    "n_obs_365d",
-    "flux_trend_365d",
-    "flux_ratio_to_median_180d",
-    "flux_ratio_to_median_365d",
-    "flux_ratio_to_q70_365d",
-    "mean15d_ratio_to_q70_365d",
-    "flux_ratio_15d_to_90d",
-    "flux_ratio_15d_to_30d",
-    "flux_ratio_30d_to_365d",
-    "flux_ratio_90d_to_365d",
-    "peak_ratio_15d_to_90d",
-    "flux_acceleration_15d_vs_90d",
-    "log_flux_diff_15d",
-    "cadence_ratio_15d_to_90d",
-    "expanding_q70_ratio",
-    "expanding_zscore",
-    "z_flux_90d",
-    "z_flux_365d",
-    "elevated_and_rising",
-    "elevated_and_accelerating",
-    *HISTORY_FEATURES,
-    "flare_duty_cycle_180d",
-    "flare_duty_cycle_365d",
-    "ewm_flux_7d",
-    "ewm_std_7d",
-    "ewm_neff_7d",
-    "ewm_z_7d",
-    "ewm_flux_21d",
-    "ewm_std_21d",
-    "ewm_neff_21d",
-    "ewm_z_21d",
-    "ewm_flux_60d",
-    "ewm_std_60d",
-    "ewm_neff_60d",
-    "ewm_z_60d",
-    "ewm_ratio_7d_to_21d",
-    "ewm_ratio_7d_to_60d",
-    "ewm_ratio_21d_to_60d",
-    "ewm_macd_7d_60d",
-    "ewm_macd_21d_60d",
-    "ewm_signal_accel",
-    "ewm7d_ratio_to_q70_365d",
-    "ewm_elevated_and_rising",
-]
+MODEL_NAMES = ("xgboost", "histgb", "extra_trees", "linear_lr")
 
 
 def mjd_to_datetime(mjd: pd.Series) -> pd.Series:
@@ -249,7 +166,7 @@ def compute_episode_lead_times(
     for _, row in ev[ev["start_MJD"] >= train_end_mjd].iterrows():
         s_mjd = float(row["start_MJD"])
         e_mjd = float(row["end_MJD"])
-        if int(np.sum((t >= s_mjd) & (t <= e_mjd))) < 2:
+        if int(np.sum((t >= s_mjd) & (t <= e_mjd))) < MIN_FLARE_OBSERVATIONS:
             continue
         pre_mask = quiet & (t >= s_mjd - horizon_days) & (t < s_mjd)
         if int(pre_mask.sum()) == 0:
@@ -266,25 +183,8 @@ def compute_episode_lead_times(
     return results
 
 
-def build_model_specs() -> dict[str, tuple[object, dict, str]]:
-    """Return candidate model factories, hyperparameter grids, and sample_weight param names."""
-    return {
-        "xgboost": (
-            XGBClassifier(
-                objective="binary:logistic",
-                eval_metric="aucpr",
-                tree_method="hist",
-                n_estimators=220,
-                subsample=0.8,
-                colsample_bytree=0.75,
-                reg_lambda=15.0,
-                reg_alpha=2.0,
-                random_state=42,
-                n_jobs=1,
-            ),
-            {"max_depth": [2, 3], "learning_rate": [0.03, 0.06], "min_child_weight": [30, 60]},
-            "sample_weight",
-        ),
+def build_model_specs(names):
+    specs = {
         "histgb": (
             HistGradientBoostingClassifier(
                 loss="log_loss",
@@ -320,17 +220,10 @@ def build_model_specs() -> dict[str, tuple[object, dict, str]]:
         ),
     }
 
-
-def clone_with_params(base_estimator: object, best_params: dict, use_all_cores: bool = True) -> object:
-    est = clone(base_estimator)
-    est.set_params(**best_params)
-    if use_all_cores:
-        params = est.get_params()
-        if "n_jobs" in params:
-            est.set_params(n_jobs=-1)
-        if "clf__n_jobs" in params:
-            est.set_params(clf__n_jobs=-1)
-    return est
+    if "xgboost" in names:
+        model, grid = xgboost_spec()
+        specs["xgboost"] = model, grid, "sample_weight"
+    return {name: specs[name] for name in names}
 
 
 def fit_calibrated_candidate(
@@ -346,6 +239,7 @@ def fit_calibrated_candidate(
     cv: GroupKFold,
     beta: float,
     task_label: str,
+    jobs: int,
 ) -> tuple[tuple[object, LogisticRegression], float, float]:
     """Tune candidate model, apply OOF Platt sigmoid calibration, and select T_quiet."""
     t0 = time.perf_counter()
@@ -356,15 +250,16 @@ def fit_calibrated_candidate(
         param_grid=param_grid,
         scoring="average_precision",
         cv=cv,
-        n_jobs=-1,
+        n_jobs=jobs,
         refit=False,
+        error_score="raise",
     )
     search.fit(X_train, y_train, groups=groups_train, **{weight_param: sample_weights})
     best_params = search.best_params_
 
     oof_raw = np.zeros(len(X_train), dtype=np.float64)
     for tr_idx, va_idx in cv.split(X_train, y_train, groups_train):
-        fold_est = clone_with_params(base_estimator, best_params, use_all_cores=True)
+        fold_est = clone(base_estimator).set_params(**best_params)
         fold_est.fit(X_train.iloc[tr_idx], y_train[tr_idx], **{weight_param: sample_weights[tr_idx]})
         oof_raw[va_idx] = fold_est.predict_proba(X_train.iloc[va_idx])[:, 1]
 
@@ -378,7 +273,7 @@ def fit_calibrated_candidate(
     thresh_quiet = find_optimal_threshold(y_train[quiet_train_mask], oof_probs[quiet_train_mask], beta=beta)
     quiet_oof_ap = float(average_precision_score(y_train[quiet_train_mask], oof_probs[quiet_train_mask]))
 
-    final_est = clone_with_params(base_estimator, best_params, use_all_cores=True)
+    final_est = clone(base_estimator).set_params(**best_params)
     final_est.fit(X_train, y_train, **{weight_param: sample_weights})
 
     elapsed = time.perf_counter() - t0
@@ -412,7 +307,7 @@ def plot_multimodel_overlay(
     df = src_df.iloc[order].reset_index(drop=True)
     dates = mjd_to_datetime(df["time_MJD"])
     cutoff_dt = pd.to_datetime(train_end_mjd + 2400000.5, unit="D", origin="julian")
-    purge_dt = pd.to_datetime((train_end_mjd - 90.0) + 2400000.5, unit="D", origin="julian")
+    purge_dt = pd.to_datetime((train_end_mjd - WATCH_DAYS) + 2400000.5, unit="D", origin="julian")
 
     palette = {
         "xgboost": "#111111",
@@ -438,7 +333,7 @@ def plot_multimodel_overlay(
     ax1.set_title(f"{src} — Side-by-Side Model Comparison: WATCH (90d) & TRIGGER (45d Onset)")
     ax1.grid(True, alpha=0.25)
 
-    for dt, flag in zip(dates, df["target_watch_90d"].to_numpy(dtype=int)):
+    for dt, flag in zip(dates, df[WATCH_TARGET].to_numpy(dtype=int)):
         if flag == 1:
             ax2.axvspan(dt - pd.Timedelta(days=1.5), dt + pd.Timedelta(days=1.5), color="#d62728", alpha=0.12, lw=0)
     ax2.fill_between([], [], [], color="#d62728", alpha=0.22, label="True WATCH window (90d)")
@@ -448,7 +343,7 @@ def plot_multimodel_overlay(
     ax2.set_ylabel("WATCH P(90d)")
     ax2.grid(True, alpha=0.25)
 
-    for dt, flag in zip(dates, df["target_trigger_onset_45d"].to_numpy(dtype=int)):
+    for dt, flag in zip(dates, df[TRIGGER_TARGET].to_numpy(dtype=int)):
         if flag == 1:
             ax3.axvspan(dt - pd.Timedelta(days=1.5), dt + pd.Timedelta(days=1.5), color="#9467bd", alpha=0.16, lw=0)
     ax3.fill_between([], [], [], color="#9467bd", alpha=0.25, label="True TRIGGER window (45d onset)")
@@ -492,7 +387,7 @@ def plot_single_source_forecast(
     df = src_df.sort_values("time_MJD").copy()
     dates = mjd_to_datetime(df["time_MJD"])
     cutoff_dt = pd.to_datetime(train_end_mjd + 2400000.5, unit="D", origin="julian")
-    purge_dt = pd.to_datetime((train_end_mjd - 90.0) + 2400000.5, unit="D", origin="julian")
+    purge_dt = pd.to_datetime((train_end_mjd - WATCH_DAYS) + 2400000.5, unit="D", origin="julian")
 
     fig, (ax1, ax2, ax3) = plt.subplots(
         3, 1, figsize=(13.5, 9.2), sharex=True, gridspec_kw={"height_ratios": [1.25, 1.0, 1.0]}
@@ -503,7 +398,7 @@ def plot_single_source_forecast(
         fmt=".", ms=3.5, lw=0.6, alpha=0.65, color="#1f77b4", label="Normalized flux (F / F_q)"
     )
     ax1.axhline(1.0, color="grey", ls="--", lw=0.8, label="Quiescent baseline (1.0)")
-    target_w = df["target_watch_90d"].to_numpy(dtype=int) == 1
+    target_w = df[WATCH_TARGET].to_numpy(dtype=int) == 1
     if target_w.any():
         ax1.scatter(dates[target_w], np.full(target_w.sum(), -0.45), color="#d62728", s=10, marker="o",
                     label="Flare in next 90d (WATCH target)")
@@ -517,7 +412,7 @@ def plot_single_source_forecast(
 
     ax2.plot(dates, df["watch_prob"], color="#111111", lw=1.1, label=f"WATCH P(90d) [{best_watch_name}]")
     ax2.axhline(watch_thresh_quiet, color="#ff7f0e", ls="--", lw=1.0, label=f"Quiescent WATCH threshold ({watch_thresh_quiet:.2f})")
-    for dt, flag in zip(dates, df["target_watch_90d"].to_numpy(dtype=int)):
+    for dt, flag in zip(dates, df[WATCH_TARGET].to_numpy(dtype=int)):
         if flag == 1:
             ax2.axvspan(dt - pd.Timedelta(days=1.5), dt + pd.Timedelta(days=1.5), color="#d62728", alpha=0.14, lw=0)
     ax2.fill_between([], [], [], color="#d62728", alpha=0.25, label="True WATCH window (90d)")
@@ -531,7 +426,7 @@ def plot_single_source_forecast(
 
     ax3.plot(dates, df["trigger_prob"], color="#1f77b4", lw=1.1, label=f"TRIGGER P(45d onset) [{best_trig_name}]")
     ax3.axhline(trig_thresh_quiet, color="#ff7f0e", ls="--", lw=1.0, label=f"Quiescent TRIGGER threshold ({trig_thresh_quiet:.2f})")
-    for dt, flag in zip(dates, df["target_trigger_onset_45d"].to_numpy(dtype=int)):
+    for dt, flag in zip(dates, df[TRIGGER_TARGET].to_numpy(dtype=int)):
         if flag == 1:
             ax3.axvspan(dt - pd.Timedelta(days=1.5), dt + pd.Timedelta(days=1.5), color="#9467bd", alpha=0.18, lw=0)
     ax3.fill_between([], [], [], color="#9467bd", alpha=0.25, label="True TRIGGER window (45d onset)")
@@ -562,25 +457,40 @@ def plot_single_source_forecast(
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", type=Path, default=Path("cleaned/forecast_90d_dataset.csv"))
     ap.add_argument("--events-csv", type=Path, default=Path("cleaned/flares/events_bayesian-blocks.csv"))
     ap.add_argument("--out-dir", type=Path, default=Path("results/multimodel_regime_benchmark"))
     ap.add_argument("--target-source", type=str, default="4FGL_J1048.4+7143")
     ap.add_argument("--top-k-bright", type=int, default=20)
     ap.add_argument("--target-source-weight", type=float, default=4.0)
-    ap.add_argument("--train-end-mjd", type=float, default=59910.0)
     ap.add_argument("--beta", type=float, default=0.75)
     ap.add_argument("--min-consecutive-alerts", type=int, default=2)
     ap.add_argument("--n-perms", type=int, default=500)
     ap.add_argument("--cv-folds", type=int, default=4)
+    ap.add_argument("--models", nargs="+", choices=MODEL_NAMES, default=MODEL_NAMES)
+    ap.add_argument("--jobs", type=int, default=1, help="parallel candidate fits")
     args = ap.parse_args()
 
-    df = pd.read_csv(args.dataset).replace([np.inf, -np.inf], np.nan)
-    if "flux_ratio_to_q70_365d" not in df.columns:
-        raise ValueError("Run `python src/build_forecast_dataset.py` first to generate regime-adaptive 365d features.")
+    if args.jobs < 1 or args.cv_folds < 2 or args.min_consecutive_alerts < 1 or args.n_perms < 0:
+        ap.error("jobs and persistence must be positive, CV requires two folds, and permutations cannot be negative")
+    if not all(np.isfinite(value) and value > 0 for value in (args.beta, args.target_source_weight)):
+        ap.error("beta and target-source weight must be positive and finite")
+    try:
+        model_specs = build_model_specs(dict.fromkeys(args.models))
+    except ValueError as exc:
+        ap.error(str(exc))
 
-    features = [c for c in FEATURE_COLS if c in df.columns]
+    df = pd.read_csv(args.dataset).replace([np.inf, -np.inf], np.nan)
+    features = [*FEATURES, *XGBOOST_HISTORY_FEATURES]
+    required = set(features) | {"source", "time_MJD", "split", "flux_norm", "snr",
+                                "in_flare_now", WATCH_TARGET, TRIGGER_TARGET}
+    if missing := required.difference(df.columns):
+        ap.error(f"missing columns {', '.join(sorted(missing))}; run create_training_dataset.py")
+    valid_split = ((df["split"].eq("train") & (df["time_MJD"] < TRAIN_END_MJD - WATCH_DAYS))
+                   | (df["split"].eq("test") & (df["time_MJD"] >= TRAIN_END_MJD)))
+    if not valid_split.all() or not df[[WATCH_TARGET, TRIGGER_TARGET, "in_flare_now"]].isin([0, 1]).all().all():
+        ap.error("invalid chronological split or binary targets")
     events_df = pd.read_csv(args.events_csv) if args.events_csv.exists() else pd.DataFrame()
 
     train_full = df[df["split"] == "train"].copy()
@@ -603,26 +513,25 @@ def main():
     test_regime_masks = {k: v[df["split"].to_numpy() == "test"] & quiet_test_mask for k, v in regime_masks.items()}
 
     n_splits = min(args.cv_folds, train_df["source"].nunique())
+    if n_splits < 2 or test_df.empty or not quiet_train_mask.any():
+        ap.error("need at least two cohort sources, quiescent training rows, and test origins")
     cv = GroupKFold(n_splits=n_splits)
-    model_specs = build_model_specs()
 
     model_bench_rows = []
     regime_rows = []
     artifacts = {"watch": {}, "trigger": {}}
 
-    tasks = [
-        ("watch", "target_watch_90d", 90.0),
-        ("trigger", "target_trigger_onset_45d", 45.0),
-    ]
-
-    for task_name, target_col, horizon_days in tasks:
+    for task_name in ("watch", "trigger"):
+        target_col, horizon_days = TASKS[task_name]
         y_train = train_df[target_col].to_numpy(dtype=int)
         y_test = test_df[target_col].to_numpy(dtype=int)
 
+        if any(np.unique(y_train[rows]).size < 2 for rows, _ in cv.split(X_train, y_train, groups_train)):
+            ap.error(f"{task_name} needs both classes in each cohort training fold")
         for model_name, (base_est, grid, w_param) in model_specs.items():
             cal_pair, thresh_q, quiet_oof_ap = fit_calibrated_candidate(
                 model_name, base_est, grid, w_param, X_train, y_train, quiet_train_mask,
-                groups_train, sample_weights, cv, args.beta, task_name.upper()
+                groups_train, sample_weights, cv, args.beta, task_name.upper(), args.jobs
             )
             probs = predict_calibrated(cal_pair, X_test)
             alerts = apply_persistence_filter(test_df, probs, thresh_q, args.min_consecutive_alerts, quiescent_only=True)
@@ -636,7 +545,7 @@ def main():
             if not events_df.empty and src_q_mask.any():
                 tmp_src = test_df[test_df["source"] == args.target_source].copy()
                 tmp_src["alert_tmp"] = alerts[test_df["source"].to_numpy() == args.target_source]
-                leads = compute_episode_lead_times(tmp_src, events_df, "alert_tmp", horizon_days, args.train_end_mjd)
+                leads = compute_episode_lead_times(tmp_src, events_df, "alert_tmp", horizon_days, TRAIN_END_MJD)
                 if leads:
                     caught = sum(e["detected_pre_onset"] for e in leads)
                     ep_str = f"{caught}/{len(leads)}"
@@ -644,13 +553,14 @@ def main():
                     lead_str = ", ".join(lead_vals) if lead_vals else "none"
 
             cohort_q = test_regime_masks["1_Bright_Cohort"]
+            cohort_has_both = np.unique(y_test[cohort_q]).size == 2
             model_bench_rows.append({
                 "task": task_name.upper(),
                 "model": model_name,
                 "quiet_oof_pr_auc": quiet_oof_ap,
                 "thresh_quiet": thresh_q,
-                "cohort_quiet_roc_auc": float(roc_auc_score(y_test[cohort_q], probs[cohort_q])),
-                "cohort_quiet_pr_auc": float(average_precision_score(y_test[cohort_q], probs[cohort_q])),
+                "cohort_quiet_roc_auc": float(roc_auc_score(y_test[cohort_q], probs[cohort_q])) if cohort_has_both else np.nan,
+                "cohort_quiet_pr_auc": float(average_precision_score(y_test[cohort_q], probs[cohort_q])) if cohort_has_both else np.nan,
                 "cohort_quiet_prec": float(precision_score(y_test[cohort_q], alerts[cohort_q], zero_division=0)),
                 "cohort_quiet_rec": float(recall_score(y_test[cohort_q], alerts[cohort_q], zero_division=0)),
                 "src_quiet_roc_auc": src_roc,
@@ -695,7 +605,7 @@ def main():
     print("\n=== 2. Generalization Across Blazar Activity Regimes (Quiescent Test States) ===")
     print(regime_df.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
 
-    # Plot A: All 4 models overlaid on 4FGL_J1048.4+7143
+    # Plot the selected candidates on the target source.
     src_target_df = df[df["source"] == args.target_source].copy().reset_index(drop=True)
     if not src_target_df.empty:
         src_X = src_target_df[features].astype(np.float32)
@@ -705,7 +615,7 @@ def main():
             src_target_df,
             watch_probs_by_model=w_overlay,
             trig_probs_by_model=t_overlay,
-            train_end_mjd=args.train_end_mjd,
+            train_end_mjd=TRAIN_END_MJD,
             out_path=args.out_dir / f"{args.target_source}_all_models_overlay.png",
         )
 
@@ -716,7 +626,7 @@ def main():
     t_art = artifacts["trigger"][best_t_name]
 
     low_mod_mask = test_regime_masks["2_Moderate_Activity"] | test_regime_masks["3_Low_Activity"]
-    candidate_low_sources = test_df.loc[low_mod_mask & (test_df["target_trigger_onset_45d"] == 1), "source"].value_counts()
+    candidate_low_sources = test_df.loc[low_mod_mask & (test_df[TRIGGER_TARGET] == 1), "source"].value_counts()
     if not candidate_low_sources.empty:
         less_active_src = str(candidate_low_sources.index[0])
         low_df = df[df["source"] == less_active_src].copy().reset_index(drop=True)
@@ -736,7 +646,7 @@ def main():
             best_trig_name=best_t_name,
             trig_thresh_quiet=t_art["thresh_q"],
             min_consecutive=args.min_consecutive_alerts,
-            train_end_mjd=args.train_end_mjd,
+            train_end_mjd=TRAIN_END_MJD,
             subtitle_tag="Less-Active Out-of-Cohort Source",
             out_path=args.out_dir / f"{less_active_src}_low_activity_forecast.png",
         )

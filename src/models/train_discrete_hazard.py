@@ -1,20 +1,13 @@
-"""Discrete-time first-onset model with conditional 15-day hazards.
-
-python -B src/models/train_discrete_hazard.py --output-dir /tmp/lat-run
-python -B src/models/train_discrete_hazard.py --task trigger --output-dir /tmp/lat-run
-python -B src/models/train_discrete_hazard.py --smoke --output-dir /tmp/lat-smoke
-Place the configured sensitivity.csv beside the catalogue for explicit zero-event coverage.
-"""
 import pickle
+import numpy as np
 
 if __package__:
-    from .train_climatology import HISTORY_FEATURES, np, Y, brier, run
+    from .train_climatology import HISTORY_FEATURES, Y, brier, run
 else:
-    from train_climatology import HISTORY_FEATURES, np, Y, brier, run
+    from train_climatology import HISTORY_FEATURES, Y, brier, run
 
 FEATURES = ["log_flux_norm", "flux_trend_15d", "flux_norm_std_30d", "flux_ratio_15d_to_90d",
             "n_obs_30d", "gap_days"]
-LEGACY_FEATURES = [*FEATURES[:4], "det_frac_30d", "days_since_last_det"]
 INTERVAL_DAYS = 15
 
 
@@ -120,6 +113,5 @@ def fit_model(data, folds, fit, delays, args, dest, features):
 
 
 if __name__ == "__main__":
-    run("discrete_hazard", FEATURES, fit_model, __doc__, legacy_features=LEGACY_FEATURES,
-        history_features=HISTORY_FEATURES, tasks=("onset", "trigger"))
-
+    run("discrete_hazard", FEATURES, fit_model, history_features=HISTORY_FEATURES,
+        tasks=("onset", "trigger"), requires_timing=True)

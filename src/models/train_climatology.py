@@ -1,9 +1,3 @@
-"""Pooled and empirical-Bayes source prevalence for a new onset in (t, t+90].
-
-From the checkout: python -B src/models/train_climatology.py --output-dir /tmp/lat-run
-Quick run: python -B src/models/train_climatology.py --smoke --output-dir /tmp/lat-smoke
-Use outputs/ inside the checkout or an external directory. Each model subdirectory must be new.
-"""
 import argparse
 import json
 import os
@@ -19,32 +13,27 @@ except ImportError as exc:
 
 if __package__:
     from .forecast_targets import (
-        MIN_FLARE_OBSERVATIONS, ONSET_TARGET, TRIGGER_DAYS, TRIGGER_TARGET, WATCH_DAYS,
-        WATCH_TARGET, event_bin_ranges,
+        MIN_FLARE_OBSERVATIONS, TASKS, WATCH_DAYS, event_bin_ranges,
     )
 else:
     from forecast_targets import (
-        MIN_FLARE_OBSERVATIONS, ONSET_TARGET, TRIGGER_DAYS, TRIGGER_TARGET, WATCH_DAYS,
-        WATCH_TARGET, event_bin_ranges,
+        MIN_FLARE_OBSERVATIONS, TASKS, WATCH_DAYS, event_bin_ranges,
     )
 
 ROOT = Path(__file__).resolve().parents[2]
-T, Y, S = "time_MJD", "target_flare_90d", "source"
+T, Y, S = "time_MJD", "target", "source"
+TRAIN_END_MJD = 59910.0
 HISTORY_FEATURES = ("n_past_flares", "days_since_last_flare", "past_flares_per_year")
 WINDOW = WATCH_DAYS
-TASKS = {"onset": (ONSET_TARGET, WINDOW), "watch": (WATCH_TARGET, WATCH_DAYS),
-         "trigger": (TRIGGER_TARGET, TRIGGER_DAYS)}
-LEGACY_FEATURES = ["log_flux_norm", "snr", "is_imputed_int", "days_since_last_det",
-            *[f"{kind}_{days}d" for days in (15, 30, 90)
-              for kind in ("flux_norm_mean", "flux_norm_max", "flux_norm_std",
-                           "det_frac", "flux_trend")], "flux_ratio_15d_to_90d"]
-FEATURES = [name.replace("det_frac_", "n_obs_") for name in LEGACY_FEATURES
-            if name not in ("is_imputed_int", "days_since_last_det")]
+FEATURES = [
+    "log_flux_norm", "snr",
+    *[f"{kind}_{days}d" for days in (15, 30, 90)
+      for kind in ("flux_norm_mean", "flux_norm_max", "flux_norm_std", "n_obs", "flux_trend")],
+    "flux_ratio_15d_to_90d",
+]
 PROVENANCE = (
-    "Repository cleaner: per-source F_q is the median of the lowest 30% of cleaned "
-    "pre-59910 fluxes (at least 30 rows). Flux and uncertainty are divided by F_q. "
-    "{cleaning} The supplied F_q can include dates after inner validation origins; "
-    "inner validation is conditional on this preprocessing."
+    "The cleaner drops low-TS and invalid detections and normalizes each source by its "
+    "pre-cutoff quiescent flux. Inner validation is conditional on this normalization."
 )
 
 
@@ -52,7 +41,7 @@ def save(path, obj):
     path.write_text(json.dumps(obj, indent=2, allow_nan=False, default=lambda x: x.item()) + "\n")
 
 
-def load_data(path, features, target=Y):
+def load_data(path, features, target):
     cols = [S, T, target, "split", *features]
     d = pd.read_csv(path, usecols=cols, dtype={S: str})
     d = d.rename(columns={target: Y})
@@ -61,13 +50,12 @@ def load_data(path, features, target=Y):
     if not d[Y].isin([0, 1]).all() or not np.isfinite(d[T]).all():
         raise ValueError(f"Expected finite bin centres and binary {target}")
     train, test = d.split.eq("train"), d.split.eq("test")
-    if not (train.any() and test.any() and ((train & (d[T] < 59820)) |
-                                             (test & (d[T] >= 59910))).all()):
-        raise ValueError("Expected train before 59820 and test from 59910, with purge removed")
+    train_limit = TRAIN_END_MJD - WINDOW
+    if not (train.any() and test.any() and ((train & (d[T] < train_limit)) |
+                                             (test & (d[T] >= TRAIN_END_MJD))).all()):
+        raise ValueError(f"Expected train before MJD {train_limit:g} and test from MJD {TRAIN_END_MJD:g}")
     for col in features:
         d[col] = pd.to_numeric(d[col], errors="raise").replace([np.inf, -np.inf], np.nan)
-    if "is_imputed_int" in features and not d.is_imputed_int.dropna().isin([0, 1]).all():
-        raise ValueError("Expected a binary imputation indicator")
     d = d.sort_values([S, T]).reset_index(drop=True)
     audit = {split: {"rows": len(g), "sources": g[S].nunique(), "prevalence": g[Y].mean(),
                      "date_range": [g[T].min(), g[T].max()],
@@ -97,7 +85,7 @@ def catalogue(d, path, window=WINDOW, observations_path=None):
             raise ValueError("missing or duplicate catalogue key")
         events["start_MJD"] = starts
         # A held-out block can start precisely at the partition boundary.
-        period = np.where(starts < 59910, "training", "held_out")
+        period = np.where(starts < TRAIN_END_MJD, "training", "held_out")
         if "period" in events and not (events.period == period).all():
             raise ValueError("event period conflicts with start_MJD")
         events["period"] = period
@@ -175,19 +163,12 @@ def source_folds(test_sources, n_folds, seed):
 def partitions(d, seed, unseen_folds=5, regime="all"):
     dev = d[d.split == "train"]
     test = d[d.split == "test"]
-    common = sorted(set(dev[S]) & set(test[S]))
-    if len(common) < 2:
-        raise ValueError("Need at least two sources with both train and test origins")
     groups = []
     if regime != "unseen":
         groups.append(("known", None))
     if regime != "known":
-        if unseen_folds == 1:
-            hold = np.random.default_rng(seed).choice(common, max(1, len(common)//5), replace=False)
-            groups.append(("heldout", hold))
-        else:
-            groups.extend((f"heldout_fold_{k}", hold) for k, hold in
-                          enumerate(source_folds(test[S], unseen_folds, seed)))
+        groups.extend((f"heldout_fold_{k}", hold) for k, hold in
+                      enumerate(source_folds(test[S], unseen_folds, seed)))
     for name, hold in groups:
         pool = dev if hold is None else dev[~dev[S].isin(hold)]
         dates = np.sort(pool[T].unique())
@@ -292,7 +273,7 @@ def reliability(test, p, directory, name, window=WINDOW):
     fig, (ax, hist) = plt.subplots(2, 1, sharex=True, height_ratios=[3, 1], layout="constrained")
     ax.plot([0, 1], [0, 1], "--", color="gray")
     ax.plot(table.predicted, table.observed, "o-")
-    ax.set(ylabel="Observed onset fraction", ylim=(0, 1), title=name)
+    ax.set(ylabel="Observed positive fraction", ylim=(0, 1), title=name)
     hist.bar((np.arange(10)+.5)/10, table["count"], width=.095)
     for i, n in enumerate(table["count"]):
         hist.text((i+.5)/10, n, str(n), ha="center", va="bottom", fontsize=7)
@@ -396,9 +377,9 @@ def rule_predictions(fit, rows):
             for name, rule in rules.items()}
 
 
-def run(model, features=(), fit_model=None, description=__doc__, legacy_features=None,
-        history_features=(), argv=None, tasks=("onset",)):
-    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
+def run(model, features=(), fit_model=None, *, history_features=(),
+        argv=None, tasks=("onset",), requires_timing=False):
+    parser = argparse.ArgumentParser()
     parser.add_argument("--input-csv", type=Path, default=Path("cleaned/forecast_90d_dataset.csv"))
     parser.add_argument("--events-csv", type=Path, default=Path("cleaned/flares/events_bayesian-blocks.csv"))
     if len(tasks) > 1:
@@ -411,7 +392,7 @@ def run(model, features=(), fit_model=None, description=__doc__, legacy_features
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--unseen-folds", type=int, default=5,
-                        help="number of source folds (1 reproduces the original random holdout)")
+                        help="number of disjoint source folds for unseen evaluation")
     parser.add_argument("--regime", choices=("all", "known", "unseen"), default="all")
     parser.add_argument("--base-features", action="store_true", help="omit the optional history features")
     parser.add_argument("--rules", action="store_true", help="evaluate the two flare-history rule baselines")
@@ -424,33 +405,21 @@ def run(model, features=(), fit_model=None, description=__doc__, legacy_features
     if any(path.is_relative_to(ROOT) and not path.is_relative_to(ROOT / "outputs")
            for path in (out, directory.resolve())):
         parser.error("Use outputs/ inside the checkout or an external --output-dir")
-    if args.seed < 0 or not np.isfinite(args.alert_budget) or args.alert_budget < 0 or args.unseen_folds < 1:
-        parser.error("seed and alert budget must be nonnegative and unseen folds must be positive")
+    if args.seed < 0 or not np.isfinite(args.alert_budget) or args.alert_budget < 0 or args.unseen_folds < 2:
+        parser.error("seed and alert budget must be nonnegative and unseen folds must be at least two")
     try:
         header = pd.read_csv(args.input_csv, nrows=0).columns
-        if args.rules and not {*HISTORY_FEATURES, "flux_norm_max_30d"} <= set(header):
-            raise ValueError("Rebuild the dataset with src/build_forecast_dataset.py before running --rules")
-        legacy = "is_imputed_int" in header and "n_obs_30d" not in header
-        if legacy and legacy_features is not None:
-            features = legacy_features
-        if legacy:
-            cleaning = ("For TS < 4, flux and error use half the minimum valid pre-59910 detection "
-                        "flux, falling back to all valid detections if needed.")
-        else:
-            cleaning = "The current cleaner drops TS < 4 and invalid detections; no flux bins are imputed."
-        provenance = PROVENANCE.format(cleaning=cleaning)
         features = list(features)
-        if not args.base_features and set(history_features) <= set(header):
+        if not args.base_features:
             features.extend(history_features)
+        target, args.horizon = TASKS[args.task]
         rule_columns = ["days_since_last_flare", "flux_norm_max_30d"] if args.rules else []
         columns = list(dict.fromkeys([*features, *rule_columns]))
-        target, args.horizon = TASKS[args.task]
-        if args.task == "onset" and target not in header:
-            target = Y
-        # Preserve the original onset prediction schema for downstream users.
-        output_target = Y if args.task == "onset" else target
-        if args.task != "onset" and "in_flare_now" in header:
+        if "in_flare_now" in header:
             columns.append("in_flare_now")
+        if missing := set([target, S, T, "split", *columns]).difference(header):
+            raise ValueError(f"Missing forecast columns {', '.join(sorted(missing))}; "
+                             "run create_training_dataset.py")
         d, audit = load_data(args.input_csv, columns, target=target)
         if args.task == "watch":
             delays, verified, diagnostics = pd.Series(np.nan, index=d.index), {}, {}
@@ -459,7 +428,7 @@ def run(model, features=(), fit_model=None, description=__doc__, legacy_features
                 d, args.events_csv, args.horizon, args.observations_csv if args.task == "trigger" else None,
             )
         print("CSV audit:", json.dumps(audit, default=lambda x: x.item()), flush=True)
-        print(provenance, flush=True)
+        print(PROVENANCE, flush=True)
         if args.task != "watch" and delays.isna().any():
             print(f"Catalogue timing unavailable for {delays.isna().sum()} origins. "
                   f"{diagnostics.get('unavailable', 'See source/period statuses in manifest.')}", file=sys.stderr)
@@ -469,7 +438,7 @@ def run(model, features=(), fit_model=None, description=__doc__, legacy_features
              "events": str(args.events_csv.resolve()), "seed": args.seed, "smoke": args.smoke,
              "features": features, "target": target, "task": args.task, "horizon_days": args.horizon,
              "trigger_observations": str(args.observations_csv.resolve()) if args.task == "trigger" else None,
-             "csv_audit": audit, "provenance": provenance,
+             "csv_audit": audit, "provenance": PROVENANCE,
              "unseen_folds": args.unseen_folds, "placebo": args.placebo,
              "catalogue": diagnostics, "alert_exposure":
              f"Union of eligible {args.horizon}-day forecast windows per source" if args.task != "watch" else None})
@@ -481,7 +450,7 @@ def run(model, features=(), fit_model=None, description=__doc__, legacy_features
         for name, folds, fit, cal, test in partitions(d, args.seed, args.unseen_folds, args.regime):
             dest = directory/name
             dest.mkdir()
-            if model == "discrete_hazard":
+            if requires_timing:
                 for block in (fit, cal, test, *[v for _, v in folds]):
                     if delays.loc[block.index].isna().any():
                         raise ValueError(f"Hazard needs verified catalogue coverage for all used origins; see {directory}/manifest.json")
@@ -534,14 +503,14 @@ def run(model, features=(), fit_model=None, description=__doc__, legacy_features
                 if args.task != "watch":
                     results[label]["alerts"] = alerts[label]
                 reliability(test, tp, dest, label, args.horizon)
-            pred.rename(columns={Y: output_target}).to_csv(dest/"predictions.csv", index=False)
+            pred.rename(columns={Y: target}).to_csv(dest/"predictions.csv", index=False)
             save(dest/"metrics.json", results)
             save(dest/"experiment.json", {"selection": choice, "shrinkage": k, "pooled_prevalence": pooled, "validation_brier_by_shrinkage": trials,
                  "fit": bounds(fit), "calibration": bounds(cal), "test": bounds(test),
                  "folds": [[bounds(f), bounds(v)] for f, v in folds], "test_sources": sorted(test[S].unique()),
                  "reference": "validation-selected source-shrunk climatology; pooled for unseen sources"})
             print(f"{name}: {len(test)} test origins, {model} Brier {results[model]['pooled']['brier']:.5f}", flush=True)
-            if name.startswith("heldout_fold_"):
+            if name != "known":
                 unseen_predictions.append(pred.assign(source_fold=int(name.rsplit("_", 1)[-1])))
                 for label, alert in alerts.items():
                     if "eligible_onsets" in alert.get("test", {}):
@@ -552,10 +521,10 @@ def run(model, features=(), fit_model=None, description=__doc__, legacy_features
                 raise ValueError("Source CV did not evaluate each test origin exactly once")
             dest = directory / "unseen"
             dest.mkdir()
-            unseen.rename(columns={Y: output_target}).to_csv(dest / "predictions.csv", index=False)
+            unseen.rename(columns={Y: target}).to_csv(dest / "predictions.csv", index=False)
             summary = {label: prediction_metrics(unseen, label, args.seed, draws) for label in outputs}
             for label, reports in unseen_alerts.items():
-                if len(reports) == len(unseen_predictions):
+                if len(reports) == args.unseen_folds:
                     summary[label]["alerts"] = {"budget_false_alerts_per_source_year": args.alert_budget,
                                                 "test": pool_episodes(reports)}
             save(dest / "metrics.json", summary)
@@ -566,5 +535,4 @@ def run(model, features=(), fit_model=None, description=__doc__, legacy_features
 
 
 if __name__ == "__main__":
-    run("climatology")
-
+    run("climatology", tasks=("onset", "watch", "trigger"))
