@@ -1,4 +1,3 @@
-"""Build causal 365d variability features, time-decayed precision-weighted EMAs, and WATCH/TRIGGER targets."""
 import argparse
 import os
 from contextlib import nullcontext
@@ -248,7 +247,7 @@ def build_source(item, train_end_mjd):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description="Build light-curve forecast features and targets.")
     ap.add_argument("--input-csv", type=Path, default=Path("cleaned/cleaned_min300.csv"))
     ap.add_argument("--events-csv", type=Path, default=Path("cleaned/flares/events_bayesian-blocks.csv"))
     ap.add_argument("--out", type=Path, default=Path("cleaned/forecast_90d_dataset.csv"))

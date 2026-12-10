@@ -1,4 +1,3 @@
-"""Point-in-time flare history from trailing snapshots of raw observations."""
 from types import SimpleNamespace
 
 import numpy as np

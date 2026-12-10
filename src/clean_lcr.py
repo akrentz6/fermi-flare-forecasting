@@ -1,20 +1,3 @@
-"""Clean and normalise raw LCR light curves.
-
-Steps (following arXiv 2605.07680, Shah & Akbar):
-  1. parse raw JSON -> tidy table
-  2. quality cuts: TS >= 4, flux > 0, flux_error > 0, finite flux/error/TS,
-     flux <= 1e-4, (extra) MINUIT convergence == 0 (no imputation)
-  3. per-source normalisation by quiescent flux F_q = median of the lowest
-     30% of TRAINING-period fluxes (only data before --train-end-mjd)
-
-Usage:
-  python src/clean_lcr.py data/raw data/processed --train-end-mjd 59910
-  python src/clean_lcr.py data/raw --inspect     # print JSON structure
-
-Parsing follows NASA's download.py: each field is a list of
-[time_MET, value] pairs (3-element entries use (v[2]-v[1])/2) and
-MJD = 51910 + 7.428703703703703e-4 + MET/86400.
-"""
 import argparse
 import json
 from pathlib import Path

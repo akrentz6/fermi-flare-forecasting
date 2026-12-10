@@ -1,18 +1,3 @@
-"""Select well-sampled sources and combine their cleaned files into one CSV.
-
-Reads quality_report.csv, keeps sources with at least --min-detections kept
-bins in the training period (< --train-end-mjd) and a valid quiet-level flux
-F_q, and concatenates their cleaned CSVs (from the same folder as the report)
-into a single file.
-
-Usage (from the repo root):
-  python src/combine_selected.py data/processed/quality_report.csv \
-      --min-detections 300 --train-end-mjd 59910 --out cleaned/cleaned_min300.csv
-
-Also writes selected_sources.csv (the report rows for the chosen sources) next
-to the output file. Both files are small enough to commit to GitHub; the script
-warns if the combined file is close to GitHub's 100 MB limit.
-"""
 import argparse
 from pathlib import Path
 
@@ -62,5 +47,3 @@ chosen.to_csv(out.parent / "selected_sources.csv", index=False)
 mb = out.stat().st_size / 1e6
 print(f"{len(chosen)} of {len(rep)} sources kept (n_train_kept >= {a.min_detections} before MJD {a.train_end_mjd})")
 print(f"{len(combined)} rows written to {out} ({mb:.1f} MB)")
-if mb > 90:
-    print("WARNING: close to GitHub's 100 MB limit. Use a higher --min-detections.")

@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""Visualise saved flare forecasts without retraining.
-
-Run from the repository root:
-    python src/visualise_forecasts.py forecast-90d
-    python src/visualise_forecasts.py forecast-90d.zip --out forecast-visualisations
-
-Accepts a forecast directory, its parent, or a ZIP of exported results. A run
-contains MODEL/SPLIT/predictions.csv and optionally metrics.json. Horizons are
-read from target_flare_<N>d. Optional catalogue and light curve paths default
-to the repository's cleaned data. Forecast points are not interpolated across
- missing observations; a positive target means an onset in (t, t+horizon].
-"""
 from __future__ import annotations
 
 import argparse
@@ -414,8 +402,9 @@ def compare_splits(results, out, dpi):
 
 
 def main():
-    ap=argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('predictions',type=Path,nargs='?',default=Path('forecast-90d'))
+    ap=argparse.ArgumentParser(description='Visualise saved flare forecasts without retraining.')
+    ap.add_argument('predictions',type=Path,nargs='?',default=Path('forecast-90d'),
+                    help='directory or ZIP containing MODEL/SPLIT/predictions.csv')
     ap.add_argument('--out',type=Path,default=Path('forecast-visualisations'))
     ap.add_argument('--light-curves',type=Path,default=Path('cleaned/cleaned_min300.csv'))
     ap.add_argument('--events',type=Path,default=Path('cleaned/flares/events_bayesian-blocks.csv'))

@@ -1,13 +1,3 @@
-"""Find which source-name format and cadence value the LCR API accepts.
-
-Usage:
-  python src/probe_api.py
-  python src/probe_api.py 4FGL_J0001.5+2113
-
-Prints how many time bins each combination returns. 0 = empty reply.
-Weekly and monthly are controls: if they work but 'daily' doesn't, the
-3-day cadence has a different name and we need to find it.
-"""
 import sys
 
 from download_lcr import fetch

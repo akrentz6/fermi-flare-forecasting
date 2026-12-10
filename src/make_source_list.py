@@ -1,15 +1,3 @@
-"""Build the list of LCR sources from the 4FGL-DR2 catalogue.
-
-The LCR covers every 4FGL-DR2 source with variability index > 21.67
-(per the LCR FAQ). Download the catalogue file once:
-  https://fermi.gsfc.nasa.gov/ssc/data/access/lat/10yr_catalog/gll_psc_v27.fit
-
-Usage:
-  python src/make_source_list.py gll_psc_v27.fit data/sources.txt
-
-Some catalogue sources (e.g. extended ones) have no LCR light curve; the
-download script logs those as failures and carries on.
-"""
 import sys
 
 from pathlib import Path

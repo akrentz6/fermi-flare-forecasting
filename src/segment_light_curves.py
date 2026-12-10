@@ -1,4 +1,3 @@
-"""Segment each source in the combined cleaned Fermi-LAT light curves."""
 import argparse
 import os
 import time as pytime
@@ -169,7 +168,7 @@ def source_fits(observations, methods, args, jobs):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description="Segment cleaned Fermi-LAT light curves by source.")
     ap.add_argument("input_csv", help="combined cleaned light curves")
     ap.add_argument("--mode", default="bayesian-blocks",
                     help="comma-separated methods (default: bayesian-blocks)")

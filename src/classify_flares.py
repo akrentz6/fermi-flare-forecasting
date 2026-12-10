@@ -1,4 +1,3 @@
-"""Apply a shared, exploratory flare definition to fitted and observed flux."""
 import argparse
 from pathlib import Path
 
@@ -241,7 +240,7 @@ def classify(args, methods, full, training):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Classify flares from fitted and observed flux.")
     parser.add_argument("input_csv", nargs="?", default="cleaned/cleaned_min300.csv")
     parser.add_argument("--methods", nargs="+", choices=METHODS, default=["bayesian-blocks"],
                         help="segmentation methods to classify (default: bayesian-blocks)")

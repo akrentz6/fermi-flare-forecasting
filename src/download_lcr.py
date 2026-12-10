@@ -1,16 +1,3 @@
-"""Download raw LCR light curves (JSON) for a list of sources.
-
-The request URL is taken from NASA's own example script
-(https://fermi.gsfc.nasa.gov/ssc/data/access/lat/lcr/download.py).
-
-Usage:
-  python src/download_lcr.py data/sources.txt --out data/raw --limit 10
-
-Cadence: the pyLCR README lists 'daily', 'weekly' or 'monthly'. The LCR's
-shortest bins are 3 days, so 'daily' is assumed to be the 3-day light curve.
-clean_lcr.py reports the median gap between bins per source; it should be
-~3 days. If it isn't, change --cadence.
-"""
 import argparse
 import json
 import time
@@ -47,7 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("sources_file")
     ap.add_argument("--out", default="data/raw")
-    ap.add_argument("--cadence", default="daily", help="'daily' = 3-day bins (see docstring)")
+    ap.add_argument("--cadence", default="daily", help="'daily' requests 3-day bins")
     ap.add_argument("--flux-type", default="photon")
     ap.add_argument("--index-type", default="fixed")
     ap.add_argument("--ts-min", type=int, default=0)
