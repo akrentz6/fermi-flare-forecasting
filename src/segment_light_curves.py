@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+BAYESIAN_BLOCKS_P0 = 0.05
 PELT_FACTORS = {"linear": 2, "rbf": 1, "normal": 3}
 METHODS = ["bayesian-blocks", *(f"pelt-{cost}" for cost in PELT_FACTORS), "window", "hmm"]
 COLUMNS = ["source", "method", "start_MJD", "end_MJD", "n_obs", "mean_flux",
@@ -180,7 +181,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1),
                     help="parallel source fits (default: up to 4 CPUs; use 1 for serial)")
     ap.add_argument("--limit", type=int, help="fit at most this many sources")
-    ap.add_argument("--p0", type=float, default=0.05)
+    ap.add_argument("--p0", type=float, default=BAYESIAN_BLOCKS_P0)
     ap.add_argument("--min-size", type=int, default=10, help="minimum PELT segment detections")
     ap.add_argument("--penalty-scale", type=float, default=1, help="multiply PELT and window penalties")
     ap.add_argument("--window-width", type=int, default=40, help="total detections in each window")

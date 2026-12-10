@@ -12,6 +12,12 @@ else:
 
 BIN_DAYS = 3.0
 TIME_TOL = 1e-8
+DEFAULT_QUANTILE = 0.70
+DEFAULT_QUIET_FRACTION = 0.40
+DEFAULT_SIGMA_MULTIPLIER = 3.0
+DEFAULT_MIN_DAYS = 9.0
+DEFAULT_MERGE_DAYS = 9.0
+DEFAULT_GAP_DAYS = 9.0
 REFERENCE = "reference"
 EVENT_COLUMNS = ["source", "period", "start_MJD", "end_MJD", "duration_days", "threshold"]
 SENSITIVITY_COLUMNS = [
@@ -237,17 +243,19 @@ def classify(args, methods, full, training):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input_csv", nargs="?", default="cleaned/cleaned_min300.csv")
+    parser.add_argument("--methods", nargs="+", choices=METHODS, default=["bayesian-blocks"],
+                        help="segmentation methods to classify (default: bayesian-blocks)")
     parser.add_argument("--segments", type=Path, default=Path("cleaned/segmentation"))
     parser.add_argument("--training-segments", type=Path,
                         help="training-only segment directory (default: training under --segments)")
     parser.add_argument("--out", type=Path, default=Path("cleaned/flares"))
     parser.add_argument("--train-end-mjd", type=float, default=59910.0)
-    parser.add_argument("--quantile", type=float, default=.70)
-    parser.add_argument("--quiet-fraction", type=float, default=.40)
-    parser.add_argument("--sigma-multiplier", type=float, default=3.0)
-    parser.add_argument("--min-days", type=float, default=9.0)
-    parser.add_argument("--merge-days", type=float, default=9.0)
-    parser.add_argument("--gap-days", type=float, default=9.0,
+    parser.add_argument("--quantile", type=float, default=DEFAULT_QUANTILE)
+    parser.add_argument("--quiet-fraction", type=float, default=DEFAULT_QUIET_FRACTION)
+    parser.add_argument("--sigma-multiplier", type=float, default=DEFAULT_SIGMA_MULTIPLIER)
+    parser.add_argument("--min-days", type=float, default=DEFAULT_MIN_DAYS)
+    parser.add_argument("--merge-days", type=float, default=DEFAULT_MERGE_DAYS)
+    parser.add_argument("--gap-days", type=float, default=DEFAULT_GAP_DAYS,
                         help="maximum spacing between observed bin centres in a coverage block")
     parser.add_argument("--plots", type=int, default=10, help="maximum source comparison PNGs")
     parser.add_argument("--dpi", type=int, default=150)
@@ -261,9 +269,7 @@ def main():
         parser.error("--sigma-multiplier, --merge-days and --plots must be nonnegative")
     if min(args.min_days, args.gap_days, args.dpi) <= 0:
         parser.error("--min-days, --gap-days and --dpi must be positive")
-    methods = [name for name in METHODS if (args.segments / f"segments_{name}.csv").is_file()]
-    if not methods:
-        parser.error(f"no segment CSVs found in {args.segments}")
+    methods = list(dict.fromkeys(args.methods))
     try:
         full = read_segments(args.segments, methods)
         training = read_segments(args.training_segments or args.segments / "training",

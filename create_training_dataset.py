@@ -1,11 +1,9 @@
-"""Run segmentation, flare classification, and 90-day forecast feature generation."""
-
-""" Execute: python create_training_dataset.py """
 import subprocess
 import sys
 from pathlib import Path
 
 INPUT_CSV = Path("cleaned/cleaned_min300.csv")
+TRAIN_END_MJD = "59910"
 
 STEPS = [
     (
@@ -13,16 +11,19 @@ STEPS = [
         ["src/segment_light_curves.py", str(INPUT_CSV), "--mode", "bayesian-blocks"],
     ),
     (
-        "2/4 Fitting training-period segments (MJD < 59910)",
-        ["src/segment_light_curves.py", str(INPUT_CSV), "--mode", "bayesian-blocks", "--train-end-mjd", "59910"],
+        f"2/4 Fitting training-period segments (MJD < {TRAIN_END_MJD})",
+        ["src/segment_light_curves.py", str(INPUT_CSV), "--mode", "bayesian-blocks",
+         "--train-end-mjd", TRAIN_END_MJD],
     ),
     (
         "3/4 Classifying flare events across all observations",
-        ["src/classify_flares.py", str(INPUT_CSV), "--train-end-mjd", "59910"],
+        ["src/classify_flares.py", str(INPUT_CSV), "--methods", "bayesian-blocks",
+         "--train-end-mjd", TRAIN_END_MJD],
     ),
     (
-        "4/4 Generating ML-ready features and 90-day flare target CSV",
-        ["src/build_forecast_dataset.py"],
+        "4/4 Generating forecast features and targets",
+        ["src/build_forecast_dataset.py", "--input-csv", str(INPUT_CSV),
+         "--train-end-mjd", TRAIN_END_MJD],
     ),
 ]
 
