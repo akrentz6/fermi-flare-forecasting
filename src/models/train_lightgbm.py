@@ -1,12 +1,14 @@
 """Pooled LightGBM on the whitelisted causal engineered predictors.
 
 python -B src/models/train_lightgbm.py --output-dir /tmp/lat-run
+python -B src/models/train_lightgbm.py --task watch --output-dir /tmp/lat-run
+python -B src/models/train_lightgbm.py --task trigger --output-dir /tmp/lat-run
 python -B src/models/train_lightgbm.py --smoke --output-dir /tmp/lat-smoke
 """
 if __package__:
-    from .train_climatology import FEATURES, LEGACY_FEATURES, Y, brier, np, run
+    from .train_climatology import FEATURES, HISTORY_FEATURES, LEGACY_FEATURES, Y, brier, np, run
 else:
-    from train_climatology import FEATURES, LEGACY_FEATURES, Y, brier, np, run
+    from train_climatology import FEATURES, HISTORY_FEATURES, LEGACY_FEATURES, Y, brier, np, run
 
 
 def fit_model(data, folds, fit, delays, args, dest, features):
@@ -48,5 +50,6 @@ def fit_model(data, folds, fit, delays, args, dest, features):
 
 
 if __name__ == "__main__":
-    run("lightgbm", FEATURES, fit_model, __doc__, legacy_features=LEGACY_FEATURES)
+    run("lightgbm", FEATURES, fit_model, __doc__, legacy_features=LEGACY_FEATURES,
+        history_features=HISTORY_FEATURES, tasks=("onset", "watch", "trigger"))
 

@@ -30,6 +30,11 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import GroupKFold, GridSearchCV, cross_val_predict
 
+if __package__:
+    from .train_climatology import HISTORY_FEATURES
+else:
+    from train_climatology import HISTORY_FEATURES
+
 try:
     from xgboost import XGBClassifier
     HAS_XGBOOST = True
@@ -69,7 +74,7 @@ FEATURE_COLS = [
     "z_flux_90d",
     "elevated_and_rising",
     "elevated_and_accelerating",
-    "days_since_last_flare",
+    *HISTORY_FEATURES,
     "flare_duty_cycle_180d",
 ]
 HORIZON_LONG_DAYS = 90.0
@@ -107,7 +112,7 @@ def apply_onset_alert_filter(
     """Trigger binary onset alert only when quiescent, past post-flare cooldown, and persistent."""
     is_quiet = (df["in_flare_now"].to_numpy(dtype=int) == 0) if "in_flare_now" in df.columns else np.ones(len(df), dtype=bool)
     past_cooldown = (
-        (df["days_since_last_flare"].to_numpy(dtype=float) >= cooldown_days)
+        (df["days_since_last_flare"].fillna(np.inf).to_numpy(dtype=float) >= cooldown_days)
         if "days_since_last_flare" in df.columns
         else np.ones(len(df), dtype=bool)
     )
@@ -185,7 +190,7 @@ def evaluate_event_level_early_warning(
         grp = grp.sort_values("time_MJD").reset_index(drop=True)
         t = grp["time_MJD"].to_numpy(dtype=float)
         eligible = (grp["in_flare_now"].to_numpy(dtype=int) == 0) & (
-            grp["days_since_last_flare"].to_numpy(dtype=float) >= cooldown_days
+            grp["days_since_last_flare"].fillna(np.inf).to_numpy(dtype=float) >= cooldown_days
         )
         alerts_mask = (grp["pred_label_combined"].to_numpy(dtype=int) == 1) & eligible
         y_true = grp["target_flare_90d"].to_numpy(dtype=int)
@@ -356,6 +361,8 @@ def main():
     args = ap.parse_args()
 
     df = pd.read_csv(args.dataset).replace([np.inf, -np.inf], np.nan)
+    if "target_flare_45d" not in df and "target_trigger_onset_45d" in df:
+        df["target_flare_45d"] = df["target_trigger_onset_45d"]
     if "target_flare_45d" not in df.columns:
         raise ValueError("target_flare_45d not found. Re-run `python src/build_forecast_dataset.py` first.")
 
@@ -416,7 +423,7 @@ def main():
     pred_comb = apply_onset_alert_filter(test_df, test_p_comb, thresh_comb, args.min_consecutive_alerts, args.cooldown_days)
 
     quiet_mask = test_df["in_flare_now"].to_numpy(dtype=int) == 0
-    fresh_quiet_mask = quiet_mask & (test_df["days_since_last_flare"].to_numpy(dtype=float) >= args.cooldown_days)
+    fresh_quiet_mask = quiet_mask & (test_df["days_since_last_flare"].fillna(np.inf).to_numpy() >= args.cooldown_days)
 
     metrics_df = pd.DataFrame([
         evaluate_subset("45d_only | test_quiescent_all", y_test_45[quiet_mask], test_p45[quiet_mask], pred_45[quiet_mask], args.beta),
@@ -482,4 +489,5 @@ def main():
 
 
 if __name__ == "__main__":
+    plt.switch_backend("Agg")
     main()

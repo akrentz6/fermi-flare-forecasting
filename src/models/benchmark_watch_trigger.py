@@ -30,6 +30,11 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import GroupKFold, GridSearchCV
 
+if __package__:
+    from .train_climatology import HISTORY_FEATURES
+else:
+    from train_climatology import HISTORY_FEATURES
+
 try:
     from xgboost import XGBClassifier
 except ImportError as exc:
@@ -80,7 +85,7 @@ FEATURE_COLS = [
     "z_flux_365d",
     "elevated_and_rising",
     "elevated_and_accelerating",
-    "days_since_last_flare",
+    *HISTORY_FEATURES,
     "flare_duty_cycle_180d",
     "flare_duty_cycle_365d",
     "ewm_flux_7d",
@@ -578,4 +583,5 @@ def main():
 
 
 if __name__ == "__main__":
+    plt.switch_backend("Agg")
     main()

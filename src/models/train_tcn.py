@@ -4,18 +4,22 @@ python -B src/models/train_tcn.py --output-dir /tmp/lat-run
 python -B src/models/train_tcn.py --smoke --output-dir /tmp/lat-smoke
 A trailing three-day slot contains its most recent observed bin centre. Empty slots
 (including the outer purge) have a separate availability channel and zero values.
+Use --history-days 90 or --history-days 360 to fix the input length for an ablation.
 """
+import argparse
+from functools import partial
+
 if __package__:
-    from .train_climatology import S, T, Y, brier, np, pd, run
+    from .train_climatology import HISTORY_FEATURES, S, T, Y, brier, np, pd, run
 else:
-    from train_climatology import S, T, Y, brier, np, pd, run
+    from train_climatology import HISTORY_FEATURES, S, T, Y, brier, np, pd, run
 
 FEATURES = ["log_flux_norm", "flux_error_norm", "ts", "gap_days"]
 LEGACY_FEATURES = [*FEATURES[:3], "is_imputed_int"]
 
 
 class History:
-    def __init__(self, data):
+    def __init__(self, data, features=()):
         t = data[T].to_numpy(dtype=float)
         # Disjoint sorted coordinates permit one vectorized temporal lookup across sources.
         codes = pd.factorize(data[S], sort=False)[0]
@@ -28,8 +32,9 @@ class History:
             elapsed = data.groupby(S)[T].diff()
         else:
             elapsed = data.gap_days
-        self.raw = np.column_stack([*channels, np.log1p(elapsed)])
-        self.channels.extend(["log1p_elapsed_days", "observed_slot"])
+        extra = [name for name in HISTORY_FEATURES if name in features]
+        self.raw = np.column_stack([*channels, np.log1p(elapsed), *[data[name] for name in extra]])
+        self.channels.extend(["log1p_elapsed_days", *extra, "observed_slot"])
 
     def normalize(self, fit_ids):
         stats = pd.DataFrame(self.raw[fit_ids])
@@ -71,31 +76,42 @@ def network(torch, days, n_channels):
             self.output = nn.Linear(12, 1)
 
         def forward(self, x):
-            h = self.input(x)
+            # The last-slot prediction only needs the receptive field of the
+            # remaining layers. Apply each two-tap convolution as a matrix
+            # multiply, which also avoids the slow small-kernel CPU dispatch.
+            h = nn.functional.linear(x.transpose(1, 2), self.input.weight[..., 0], self.input.bias)
+            remaining = sum(layer.dilation[0] for layer in self.layers)
             for layer in self.layers:
-                padded = nn.functional.pad(h, (layer.dilation[0], 0))
-                h = h + torch.relu(layer(padded))
-            return self.output(h[:, :, -1]).squeeze(1)
+                dilation = layer.dilation[0]
+                remaining -= dilation
+                keep = min(h.shape[1], remaining + 1)
+                current = h[:, -keep:, :]
+                padded = nn.functional.pad(h, (0, 0, dilation, 0))
+                delayed = padded[:, -keep - dilation:-dilation, :]
+                weights = torch.cat((layer.weight[..., 0], layer.weight[..., 1]), dim=1)
+                taps = torch.cat((delayed, current), dim=-1)
+                h = current + torch.relu(nn.functional.linear(taps, weights, layer.bias))
+            return self.output(h[:, -1, :]).squeeze(1)
 
     return CausalNet()
 
 
-def fit_model(data, folds, fit, delays, args, dest, features):
+def fit_model(data, folds, fit, delays, args, dest, features, *, history_days=None):
     try:
         import torch
     except (OSError, ImportError) as exc:
         raise ValueError(f"Install PyTorch (pip install torch) for the CPU TCN: {exc}") from exc
     torch.set_num_threads(1 if args.smoke else 2)
     torch.use_deterministic_algorithms(True)
-    history = History(data)
-    labels = torch.tensor(data[Y].to_numpy(), dtype=torch.float32)
+    history = History(data, features)
 
     def train(frame, days):
         torch.manual_seed(args.seed)
         rng = np.random.default_rng(args.seed)
+        if args.smoke and len(frame) > 1024:
+            frame = frame.iloc[rng.choice(len(frame), size=1024, replace=False)]
         ids = frame.index.to_numpy()
-        if args.smoke and len(ids) > 1024:
-            ids = rng.choice(ids, size=1024, replace=False)
+        labels = torch.tensor(frame[Y].to_numpy(), dtype=torch.float32)
         values, stats = history.normalize(ids)
         net = network(torch, days, len(history.channels))
         optimizer = torch.optim.AdamW(net.parameters(), lr=.001)
@@ -117,7 +133,7 @@ def fit_model(data, folds, fit, delays, args, dest, features):
                 else:
                     x = values[cached[positions]].transpose(0, 2, 1).copy()
                 logits = net(torch.from_numpy(x))
-                loss = torch.nn.functional.binary_cross_entropy_with_logits(logits, labels[batch])
+                loss = torch.nn.functional.binary_cross_entropy_with_logits(logits, labels[positions])
                 optimizer.zero_grad()
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(), 1.)
@@ -134,12 +150,15 @@ def fit_model(data, folds, fit, delays, args, dest, features):
             return np.concatenate(chunks).astype(float)
         return net, predict, stats
 
-    trials = {90: [], 360: []}
-    for days in trials:
-        for f, v in folds:
-            _, predict, _ = train(f, days)
-            trials[days].append(brier(v[Y], predict(v)))
-    days = min(trials, key=lambda k: np.mean(trials[k]))
+    trials = {}
+    if history_days is None:
+        for days in (90, 360):
+            trials[days] = []
+            for f, v in folds:
+                _, predict, _ = train(f, days)
+                trials[days].append(brier(v[Y], predict(v)))
+        history_days = min(trials, key=lambda k: np.mean(trials[k]))
+    days = history_days
     net, predict, stats = train(fit, days)
     torch.save({"model": net.state_dict(), "history_days": days, "normalization": stats, "channels": history.channels},
                dest/"tcn.pt")
@@ -148,5 +167,9 @@ def fit_model(data, folds, fit, delays, args, dest, features):
 
 
 if __name__ == "__main__":
-    run("tcn", FEATURES, fit_model, __doc__, legacy_features=LEGACY_FEATURES)
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--history-days", type=int, choices=(90, 360))
+    args, remaining = parser.parse_known_args()
+    run("tcn", FEATURES, partial(fit_model, history_days=args.history_days), __doc__,
+        legacy_features=LEGACY_FEATURES, history_features=HISTORY_FEATURES, argv=remaining)
 

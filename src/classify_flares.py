@@ -5,7 +5,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from segment_light_curves import METHODS, read_observations
+if __package__:
+    from .segment_light_curves import METHODS, read_observations
+else:
+    from segment_light_curves import METHODS, read_observations
 
 BIN_DAYS = 3.0
 TIME_TOL = 1e-8

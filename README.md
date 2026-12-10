@@ -17,11 +17,6 @@ https://fermi.gsfc.nasa.gov/ssc/data/access/lat/lcr/about.html
 Data are not stored in this repo. Download them with the scripts, or ask the team
 for the shared snapshot (downloaded 17 November 2026).
 
-## Status
-- Done: source list, download of 1,521 sources, cleaning and normalisation.
-- Available: segmentation and exploratory flare labelling.
-- Not started: features, forecasting model, evaluation.
-
 ## How to run
 Python 3.13 with the packages in `requirements.txt`. Run from the repo root.
 
@@ -73,6 +68,7 @@ independently of forecasting performance and interpret it descriptively.
 | `src/summarise_report.py` | Totals across sources from the quality report |
 | `src/segment_light_curves.py` | Per-source segmentation |
 | `src/classify_flares.py` | Shared flare labels, observed-bin reference, and threshold sensitivity |
+| `src/build_forecast_dataset.py` | Forecast targets, rolling features, and causal flare history |
 | `src/probe_api.py` | Diagnostic: tests which name format and cadence the API accepts |
 
 ## Things to know

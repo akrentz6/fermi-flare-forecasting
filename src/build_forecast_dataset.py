@@ -1,13 +1,26 @@
 """Build causal 365d variability features, time-decayed precision-weighted EMAs, and WATCH/TRIGGER targets."""
 import argparse
+import os
+from contextlib import nullcontext
+from functools import partial
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-HORIZON_TRIGGER_DAYS = 45.0
-HORIZON_WATCH_DAYS = 90.0
-MIN_FLARE_OBS_IN_HORIZON = 2
+if __package__:
+    from .flare_history import history_features
+    from .models.forecast_targets import (
+        MIN_FLARE_OBSERVATIONS, ONSET_TARGET, TRIGGER_DAYS, TRIGGER_TARGET, WATCH_DAYS,
+        WATCH_TARGET, event_bin_ranges,
+    )
+else:
+    from flare_history import history_features
+    from models.forecast_targets import (
+        MIN_FLARE_OBSERVATIONS, ONSET_TARGET, TRIGGER_DAYS, TRIGGER_TARGET, WATCH_DAYS,
+        WATCH_TARGET, event_bin_ranges,
+    )
 
 
 def compute_causal_time_ewm(
@@ -29,16 +42,19 @@ def compute_causal_time_ewm(
     n_eff = np.ones(n, dtype=float)
 
     lam = np.log(2.0) / max(half_life_days, 1e-3)
-    # Softened inverse-variance precision so single ultra-bright bins don't collapse N_eff
-    valid_err = np.where(np.isfinite(flux_err_norm) & (flux_err_norm > 0), flux_err_norm, np.nanmedian(flux_err_norm))
-    sigma_floor = max(float(np.nanmedian(valid_err)) * 0.5, 0.05)
-    precision = 1.0 / (valid_err ** 2 + sigma_floor ** 2)
+    # The error floor at each origin comes from its trailing observations.
+    valid_err = np.where(np.isfinite(flux_err_norm) & (flux_err_norm > 0), flux_err_norm, np.nan)
 
     left_idx = np.searchsorted(t, t - max_lookback_days, side="left")
     for i in range(n):
         lo = left_idx[i]
         dt = t[i] - t[lo:i + 1]
-        w = np.exp(-lam * dt) * precision[lo:i + 1]
+        errors = valid_err[lo:i + 1]
+        observed = errors[np.isfinite(errors)]
+        typical_error = np.median(observed) if observed.size else 0.1
+        sigma_floor = max(typical_error * 0.5, 0.05)
+        variance = np.where(np.isfinite(errors), errors, typical_error)**2 + sigma_floor**2
+        w = np.exp(-lam * dt) / variance
         w_sum = float(np.sum(w))
         if w_sum <= 0.0:
             w_mean[i] = flux_norm[i]
@@ -182,57 +198,53 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
     obs["elevated_and_accelerating"] = obs["log_flux_norm"] * (obs["flux_ratio_15d_to_90d"] - 1.0)
     obs["ewm_elevated_and_rising"] = np.log10(np.clip(obs["ewm_flux_7d"], 1e-6, None)) * np.clip(obs["ewm_macd_7d_60d"], -2.0, 2.0)
 
-    # 6. Active flare states, causal flare history (<= t), WATCH (90d), and TRIGGER (45d onset)
+    # 6. Retrospective outcomes from the catalogue.
     in_flare_now = np.zeros(n, dtype=np.int8)
-    valid_onset_mjds = []
+    valid_onset_mjds = np.empty(0)
+    onset_90d = np.zeros(n, dtype=np.int8)
 
     if not events.empty:
         ev_start = events["start_MJD"].to_numpy(dtype=float)
         ev_end = events["end_MJD"].to_numpy(dtype=float)
-        valid = ev_start <= ev_end
-        first = np.searchsorted(t, ev_start[valid], side="left")
-        stop = np.searchsorted(t, ev_end[valid], side="right")
-        for s_mjd, lo, hi in zip(ev_start[valid], first, stop):
+        starts = np.sort(ev_start)
+        onset_90d[:] = (np.searchsorted(starts, t + WATCH_DAYS, side="right")
+                        > np.searchsorted(starts, t, side="right"))
+        starts, first, stop = event_bin_ranges(t, ev_start, ev_end)
+        for lo, hi in zip(first, stop):
             in_flare_now[lo:hi] = 1
-            if (hi - lo) >= MIN_FLARE_OBS_IN_HORIZON:
-                valid_onset_mjds.append(float(s_mjd))
-
-    last_flare_time = np.where(in_flare_now == 1, t, np.nan)
-    last_flare_time = pd.Series(last_flare_time).ffill().to_numpy()
-    obs["days_since_last_flare"] = np.where(np.isfinite(last_flare_time), t - last_flare_time, 9999.0)
+        valid_onset_mjds = np.sort(starts[stop - first >= MIN_FLARE_OBSERVATIONS])
 
     cum_flare = np.concatenate(([0], np.cumsum(in_flare_now, dtype=np.int64)))
-    for d_win in (180.0, 365.0):
-        left_d = np.searchsorted(t, t - d_win, side="left")
-        n_obs_d = np.arange(1, n + 1) - left_d
-        n_flare_d = cum_flare[np.arange(1, n + 1)] - cum_flare[left_d]
-        obs[f"flare_duty_cycle_{int(d_win)}d"] = n_flare_d / np.maximum(n_obs_d, 1)
 
     fwd_start = np.arange(1, n + 1)
-    fwd_stop_90 = np.searchsorted(t, t + HORIZON_WATCH_DAYS, side="right")
+    fwd_stop_90 = np.searchsorted(t, t + WATCH_DAYS, side="right")
 
-    target_watch_90d = ((cum_flare[fwd_stop_90] - cum_flare[fwd_start]) >= MIN_FLARE_OBS_IN_HORIZON).astype(np.int8)
+    target_watch_90d = ((cum_flare[fwd_stop_90] - cum_flare[fwd_start]) >= MIN_FLARE_OBSERVATIONS).astype(np.int8)
 
     target_trigger_onset_45d = np.zeros(n, dtype=np.int8)
-    if valid_onset_mjds:
-        onset_arr = np.sort(np.asarray(valid_onset_mjds, dtype=float))
-        idx_after_t = np.searchsorted(onset_arr, t, side="right")
-        idx_by_45d = np.searchsorted(onset_arr, t + HORIZON_TRIGGER_DAYS, side="right")
+    if valid_onset_mjds.size:
+        idx_after_t = np.searchsorted(valid_onset_mjds, t, side="right")
+        idx_by_45d = np.searchsorted(valid_onset_mjds, t + TRIGGER_DAYS, side="right")
         target_trigger_onset_45d = (idx_by_45d > idx_after_t).astype(np.int8)
 
     obs["in_flare_now"] = in_flare_now
-    obs["target_watch_90d"] = target_watch_90d
-    obs["target_trigger_onset_45d"] = target_trigger_onset_45d
+    obs[WATCH_TARGET] = target_watch_90d
+    obs[TRIGGER_TARGET] = target_trigger_onset_45d
+    obs[ONSET_TARGET] = onset_90d
     obs["target_flare_90d"] = target_watch_90d
 
     # 7. Drop right-censored tail rows (<90d before end of series) and apply leakage-free split
-    obs = obs[obs["time_MJD"] <= t[-1] - HORIZON_WATCH_DAYS].copy()
-    obs["split"] = np.where(
-        obs["time_MJD"] < train_end_mjd - HORIZON_WATCH_DAYS,
-        "train",
-        np.where(obs["time_MJD"] >= train_end_mjd, "test", "purge_gap"),
-    )
-    return obs[obs["split"] != "purge_gap"]
+    train = t < train_end_mjd - WATCH_DAYS
+    keep = (t <= t[-1] - WATCH_DAYS) & (train | (t >= train_end_mjd))
+    result = obs.loc[keep].copy()
+    result["split"] = np.where(train[keep], "train", "test")
+    for name, values in history_features(obs, t[keep]).items():
+        result[name] = values
+    return result
+
+
+def build_source(item, train_end_mjd):
+    return build_source_features(*item, train_end_mjd)
 
 
 def main():
@@ -241,16 +253,27 @@ def main():
     ap.add_argument("--events-csv", type=Path, default=Path("cleaned/flares/events_bayesian-blocks.csv"))
     ap.add_argument("--out", type=Path, default=Path("cleaned/forecast_90d_dataset.csv"))
     ap.add_argument("--train-end-mjd", type=float, default=59910.0)
+    ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1),
+                    help="parallel source builds (default: up to 4 CPUs)")
     args = ap.parse_args()
+    if args.jobs < 1:
+        ap.error("--jobs must be positive")
 
     obs_all = pd.read_csv(args.input_csv)
     events_all = pd.read_csv(args.events_csv)
     events_by_src = dict(tuple(events_all.groupby("source", sort=False)))
 
-    frames = []
-    for source, grp in obs_all.groupby("source", sort=False):
-        ev = events_by_src.get(source, pd.DataFrame(columns=["start_MJD", "end_MJD"]))
-        frames.append(build_source_features(grp, ev, args.train_end_mjd))
+    empty_events = pd.DataFrame(columns=["start_MJD", "end_MJD"])
+    items = ((group, events_by_src.get(source, empty_events))
+             for source, group in obs_all.groupby("source", sort=False))
+    build = partial(build_source, train_end_mjd=args.train_end_mjd)
+    with Pool(args.jobs) if args.jobs > 1 else nullcontext() as pool:
+        ordered_map = pool.imap if pool else map
+        frames = []
+        for frame in ordered_map(build, items):
+            frames.append(frame)
+            if len(frames) % 25 == 0:
+                print(f"Built {len(frames)} source datasets", flush=True)
 
     dataset = pd.concat(frames, ignore_index=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,11 @@
+model,test_set,brier_skill_delta,brier_skill_delta_ci_low,brier_skill_delta_ci_high
+lightgbm,known,0.01886210,0.00657760,0.03213197
+lightgbm,unseen,0.02234092,0.00544450,0.03955917
+discrete_hazard,known,0.02614742,-0.00139833,0.05415548
+discrete_hazard,unseen,0.02990786,0.00129440,0.05644450
+tcn,known,-0.05473760,-0.09236629,-0.01724622
+tcn,unseen,-0.04571390,-0.09001870,-0.00008016
+logistic_regression,known,-0.03581548,-0.11288062,0.03403696
+logistic_regression,unseen,-0.03247104,-0.11663834,0.04672059
+random_forest,known,0.03018166,0.01307766,0.04863198
+random_forest,unseen,0.03023455,0.01433854,0.04797778
