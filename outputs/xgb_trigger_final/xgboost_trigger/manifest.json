@@ -1,0 +1,1730 @@
+{
+  "model": "xgboost",
+  "input": "/Users/mikizafryki/fermi-source-classification/cleaned/forecast_90d_dataset.csv",
+  "events": "/Users/mikizafryki/fermi-source-classification/cleaned/flares/events_bayesian-blocks.csv",
+  "seed": 42,
+  "smoke": false,
+  "features": [
+    "flux_error_norm",
+    "log_flux_norm",
+    "flux_norm_mean_15d",
+    "flux_norm_max_15d",
+    "flux_norm_min_15d",
+    "n_obs_15d",
+    "ivw_slope_15d",
+    "ivw_slope_30d",
+    "ivw_curvature_30d",
+    "flux_norm_max_30d",
+    "flux_norm_std_30d",
+    "n_obs_30d",
+    "max_gap_30d",
+    "inv_var_mean_30d",
+    "flux_norm_mean_90d",
+    "flux_norm_max_90d",
+    "flux_norm_std_90d",
+    "n_obs_90d",
+    "time_since_window_max_90d",
+    "flux_norm_mean_365d",
+    "flux_norm_max_365d",
+    "flux_norm_std_365d",
+    "n_obs_365d",
+    "flux_trend_365d",
+    "flux_ratio_30d_to_365d",
+    "flux_ratio_90d_to_365d",
+    "peak_ratio_15d_to_90d",
+    "log_flux_diff_15d",
+    "cadence_ratio_15d_to_90d",
+    "days_since_flare_end",
+    "interflare_phase",
+    "expanding_q70_ratio",
+    "expanding_zscore",
+    "z_flux_90d",
+    "z_flux_365d",
+    "elevated_and_rising",
+    "elevated_and_accelerating",
+    "ewm_flux_7d",
+    "ewm_std_7d",
+    "ewm_neff_7d",
+    "ewm_z_7d",
+    "ewm_flux_21d",
+    "ewm_std_21d",
+    "ewm_neff_21d",
+    "ewm_z_21d",
+    "ewm_flux_60d",
+    "ewm_std_60d",
+    "ewm_neff_60d",
+    "ewm_z_60d",
+    "ewm_ratio_7d_to_21d",
+    "ewm_ratio_7d_to_60d",
+    "ewm_ratio_21d_to_60d",
+    "ewm_macd_7d_60d",
+    "ewm_macd_21d_60d",
+    "ewm_signal_accel",
+    "ewm7d_ratio_to_q70_365d",
+    "ewm_elevated_and_rising",
+    "n_past_flares",
+    "days_since_last_flare",
+    "past_flares_per_year",
+    "flare_duty_cycle_180d",
+    "flare_duty_cycle_365d"
+  ],
+  "target": "target_trigger_onset_45d",
+  "task": "trigger",
+  "horizon_days": 45,
+  "trigger_observations": "/Users/mikizafryki/fermi-source-classification/cleaned/cleaned_min300.csv",
+  "csv_audit": {
+    "test": {
+      "rows": 56357,
+      "sources": 372,
+      "prevalence": 0.07214720442890857,
+      "date_range": [
+        59910.5,
+        61260.5
+      ],
+      "missing_counts": {
+        "source": 0,
+        "time_MJD": 0,
+        "flux_error_norm": 0,
+        "log_flux_norm": 0,
+        "ewm_flux_7d": 0,
+        "ewm_std_7d": 0,
+        "ewm_neff_7d": 0,
+        "ewm_z_7d": 0,
+        "ewm_flux_21d": 0,
+        "ewm_std_21d": 0,
+        "ewm_neff_21d": 0,
+        "ewm_z_21d": 0,
+        "ewm_flux_60d": 0,
+        "ewm_std_60d": 0,
+        "ewm_neff_60d": 0,
+        "ewm_z_60d": 0,
+        "ewm_ratio_7d_to_21d": 0,
+        "ewm_ratio_7d_to_60d": 0,
+        "ewm_ratio_21d_to_60d": 0,
+        "ewm_macd_7d_60d": 0,
+        "ewm_macd_21d_60d": 0,
+        "ewm_signal_accel": 0,
+        "flux_norm_mean_15d": 0,
+        "flux_norm_max_15d": 0,
+        "n_obs_15d": 0,
+        "flux_norm_min_15d": 0,
+        "ivw_slope_15d": 0,
+        "flux_norm_max_30d": 0,
+        "flux_norm_std_30d": 0,
+        "n_obs_30d": 0,
+        "max_gap_30d": 2754,
+        "inv_var_mean_30d": 0,
+        "ivw_slope_30d": 0,
+        "flux_norm_mean_90d": 0,
+        "flux_norm_max_90d": 0,
+        "flux_norm_std_90d": 0,
+        "n_obs_90d": 0,
+        "time_since_window_max_90d": 0,
+        "flux_norm_mean_365d": 0,
+        "flux_norm_max_365d": 0,
+        "flux_norm_std_365d": 0,
+        "n_obs_365d": 0,
+        "flux_trend_365d": 0,
+        "ewm7d_ratio_to_q70_365d": 0,
+        "ivw_curvature_30d": 0,
+        "flux_ratio_30d_to_365d": 0,
+        "flux_ratio_90d_to_365d": 0,
+        "peak_ratio_15d_to_90d": 0,
+        "log_flux_diff_15d": 0,
+        "cadence_ratio_15d_to_90d": 0,
+        "expanding_q70_ratio": 0,
+        "expanding_zscore": 0,
+        "z_flux_90d": 0,
+        "z_flux_365d": 0,
+        "elevated_and_rising": 0,
+        "elevated_and_accelerating": 0,
+        "ewm_elevated_and_rising": 0,
+        "in_flare_now": 0,
+        "target": 0,
+        "days_since_flare_end": 0,
+        "interflare_phase": 0,
+        "flare_duty_cycle_180d": 0,
+        "flare_duty_cycle_365d": 0,
+        "split": 0,
+        "n_past_flares": 0,
+        "days_since_last_flare": 11590,
+        "past_flares_per_year": 0
+      }
+    },
+    "train": {
+      "rows": 239790,
+      "sources": 373,
+      "prevalence": 0.07884815880562158,
+      "date_range": [
+        54684.5,
+        59817.5
+      ],
+      "missing_counts": {
+        "source": 0,
+        "time_MJD": 0,
+        "flux_error_norm": 0,
+        "log_flux_norm": 0,
+        "ewm_flux_7d": 0,
+        "ewm_std_7d": 0,
+        "ewm_neff_7d": 0,
+        "ewm_z_7d": 0,
+        "ewm_flux_21d": 0,
+        "ewm_std_21d": 0,
+        "ewm_neff_21d": 0,
+        "ewm_z_21d": 0,
+        "ewm_flux_60d": 0,
+        "ewm_std_60d": 0,
+        "ewm_neff_60d": 0,
+        "ewm_z_60d": 0,
+        "ewm_ratio_7d_to_21d": 0,
+        "ewm_ratio_7d_to_60d": 0,
+        "ewm_ratio_21d_to_60d": 0,
+        "ewm_macd_7d_60d": 0,
+        "ewm_macd_21d_60d": 0,
+        "ewm_signal_accel": 0,
+        "flux_norm_mean_15d": 0,
+        "flux_norm_max_15d": 0,
+        "n_obs_15d": 0,
+        "flux_norm_min_15d": 0,
+        "ivw_slope_15d": 0,
+        "flux_norm_max_30d": 0,
+        "flux_norm_std_30d": 0,
+        "n_obs_30d": 0,
+        "max_gap_30d": 9900,
+        "inv_var_mean_30d": 0,
+        "ivw_slope_30d": 0,
+        "flux_norm_mean_90d": 0,
+        "flux_norm_max_90d": 0,
+        "flux_norm_std_90d": 0,
+        "n_obs_90d": 0,
+        "time_since_window_max_90d": 0,
+        "flux_norm_mean_365d": 0,
+        "flux_norm_max_365d": 0,
+        "flux_norm_std_365d": 0,
+        "n_obs_365d": 0,
+        "flux_trend_365d": 0,
+        "ewm7d_ratio_to_q70_365d": 0,
+        "ivw_curvature_30d": 0,
+        "flux_ratio_30d_to_365d": 0,
+        "flux_ratio_90d_to_365d": 0,
+        "peak_ratio_15d_to_90d": 0,
+        "log_flux_diff_15d": 0,
+        "cadence_ratio_15d_to_90d": 0,
+        "expanding_q70_ratio": 0,
+        "expanding_zscore": 0,
+        "z_flux_90d": 0,
+        "z_flux_365d": 0,
+        "elevated_and_rising": 0,
+        "elevated_and_accelerating": 0,
+        "ewm_elevated_and_rising": 0,
+        "in_flare_now": 0,
+        "target": 0,
+        "days_since_flare_end": 0,
+        "interflare_phase": 0,
+        "flare_duty_cycle_180d": 0,
+        "flare_duty_cycle_365d": 0,
+        "split": 0,
+        "n_past_flares": 0,
+        "days_since_last_flare": 88502,
+        "past_flares_per_year": 0
+      }
+    }
+  },
+  "provenance": "The cleaner drops low-TS and invalid detections and normalizes each source by its pre-cutoff quiescent flux. Inner validation is conditional on this normalization.",
+  "unseen_folds": 5,
+  "placebo": false,
+  "catalogue": {
+    "4FGL_J0001.5+2113": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0009.3+5030": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0022.5+0608": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0028.4+2001": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0030.3-4224": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0030.6-0212": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0033.5-1921": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0035.9+5950": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0038.2-2459": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0043.8+3425": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0045.3+2128": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0049.7+0237": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0050.7-0929": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0051.2-6242": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0058.0-3233": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0100.3+0745": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0102.8+5824": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0108.6+0134": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0109.7+6133": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0112.1+2245": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0112.8+3208": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0114.8+1326": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0115.8+2519": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0117.8-2109": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0118.9-2141": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0120.4-2701": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0132.7-1654": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0133.1-5201": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0136.5+3906": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0137.0+4751": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0141.4-0928": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0144.6+2705": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0203.7+3042": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0205.0-1700": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0205.2+3212": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0205.7+6449": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0209.3-5228": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0210.7-5101": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0211.2+1051": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0217.2+0837": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0217.8+0144": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0221.1+3556": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0222.6+4302": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0228.3-5547": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0231.2-4745": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0237.8+2848": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0238.6+1637": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0240.5+6113": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0245.9-4650": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0252.8-2219": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0259.4+0746": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0303.4-2407": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0303.6+4716": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0303.6-6211": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0309.9-6058": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0316.2+0905": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0319.8+4130": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0325.7+2225": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0334.2-3725": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0334.2-4008": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0339.5-0146": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0348.5-2749": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0359.6+5057": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0401.9-2034": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0403.9-3605": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0407.0-3826": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0420.3-3745": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0423.3-0120": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0428.6-3756": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0433.6-6030": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0440.3-4333": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0442.6-0017": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0449.1+1121": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0449.4-4350": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0453.1-2806": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0455.7-4617": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0457.0-2324": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0501.2-0158": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0505.3+0459": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0507.9+6737": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0509.4+0542": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0515.6-4556": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0516.7-6207": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0521.7+2112": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0522.9-3628": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0526.2-4830": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0532.0-4827": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0532.6+0732": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0533.3+4823": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0534.5+2200": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0534.5+2201s": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0536.4-3401": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0538.8-4405": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0539.9-2839": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0543.9-5531": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0601.1-7035": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0607.4+4739": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0612.8+4122": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0617.2+5701": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0622.3-2605": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0630.9-2406": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0643.3+0857": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0644.4-6712": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0648.0-3045": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0648.4-1743": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0650.7+2503": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0700.5-6610": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0701.5-4634": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0712.7+5033": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0713.8+1935": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0719.3+3307": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0721.9+7120": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0725.2+1425": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0730.3-1141": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0738.1+1742": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0739.2+0137": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0742.6+5443": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0746.6-4754": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0754.7+4823": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0757.1+0956": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0805.4+7534": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0808.2-0751": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0809.5+5341": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0809.8+5218": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0811.0-7529": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0811.4+0146": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0814.6+6430": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0816.4-1311": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0817.8-0934": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0818.2+4222": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0825.9-2230": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0830.8+2410": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0831.8+0429": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0839.8+0105": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0841.3+7053": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0850.0+4855": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0850.1-1212": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0852.5-5755": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0854.8+2006": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0856.6-1105": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0902.4+2051": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0904.9-5734": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0909.1+0121": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0909.7-0230": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0915.9+2933": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0920.9+4441": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0921.6+6216": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J0946.6+1016": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0948.9+0022": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J0953.0-0840": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0957.6+5523": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J0958.7+6534": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1006.7-2159": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1012.7+2439": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1015.0+4926": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1023.7+0038": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1033.1+4115": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1033.9+6050": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1037.7+5711": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1037.7-2822": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1040.5+0617": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1045.1-5940": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1047.8-6216": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1048.4+7143": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1049.8+1429": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1054.5+2211": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1058.4+0133": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1058.6+5627": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1058.6-8003": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1059.2-1134": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1103.0+1157": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1103.9-5357": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1104.4+3812": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1107.0-4449": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1117.0+2013": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1127.0-1857": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1129.8-1447": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1131.0+3815": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1132.7+0034": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1136.4+7009": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1146.9+3958": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1147.0-3812": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1150.4+2418": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1150.6+4154": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1159.2-2227": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1159.3-2142": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1159.5+2914": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1208.9+5441": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1217.9+3007": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1218.5-0119": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1220.1+7105": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1221.3+3010": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1221.5+2814": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1222.5+0414": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1223.8+8039": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1224.9+2122": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1228.0-4853": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1229.0+0202": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1230.2+2517": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1230.8+1223": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1231.1-1412": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1231.7+2847": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1239.5+0443": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1246.7-2548": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1248.3+5820": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1253.2+5301": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1256.1-0547": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1257.8+3228": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1258.8-2219": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1303.0+2434": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1304.3-4353": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1307.6-4259": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1309.4+4305": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1310.5+3221": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1312.4-2156": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1312.8-0425": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1314.7+2348": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1315.1-5333": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1316.1-3338": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1321.1+2216": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1326.8-5256": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1326.9+2210": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1329.0-5607": {
+      "train": "verified"
+    },
+    "4FGL_J1330.2-7003": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1332.0-0509": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1332.6-1256": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1333.7+5056": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1337.6-1257": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1344.2-1723": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1345.5+4453": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1408.9-0751": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1416.1+1320": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1418.4+3543": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1418.4-0233": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1419.4-0838": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1419.8+5423": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1422.3+3223": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1424.8-6808": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1427.0+2348": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1427.9-4206": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1434.7+1950": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1443.9+2501": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1443.9-3908": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1448.0+3608": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1454.4+5124": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1457.4-3539": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1504.4+1029": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1505.0+0326": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1506.1+3731": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1510.8-0542": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1512.2+0202": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1512.8-0906": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1512.9-5639": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1517.7-2422": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1522.1+3144": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1522.6-2730": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1532.7-1319": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1543.0+6130": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1548.3+1456": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1553.6+1257": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1555.7+1111": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1558.8+5625": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1603.8-4903": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1604.6+5714": {
+      "test": "verified",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1608.7+1029": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1610.7-6648": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1613.6+3411": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1625.7-2527": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1626.0-2950": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1628.6+7706": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1630.7+5221": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1635.2+3808": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1640.4+3945": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1642.9+3948": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1647.5+4950": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1650.3-5045": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1653.8+3945": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1657.7+4808": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1700.0+6830": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1703.6-6213": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1709.7+4318": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1723.6-7714": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1725.0+1152": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1727.4+4530": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1728.3+5013": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1733.0-1305": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1734.3+3858": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1740.5+5211": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1748.6+7005": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1751.5+0938": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1754.2+3212": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1800.6+7828": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1801.5+4404": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1802.6-3940": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1806.8+6949": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1813.5+3144": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1821.6+6819": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1823.6-3453": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1824.1+5651": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1829.2-5813": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1829.5+4845": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1833.6-2103": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1838.8+4802": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1848.4+3217": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1848.5+3243": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1849.2+6705": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1902.9-6748": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J1903.2+5540": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1911.2-2006": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1913.0-8009": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1917.7-1921": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1918.2-4111": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1924.8-2914": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1926.8+6154": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1931.1+0937": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1941.3-6210": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J1942.7+1033": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J1958.0-3845": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2000.0+6508": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2000.9-1748": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2001.2+4353": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2005.5+7752": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2009.4-4849": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2010.0+7229": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J2012.0+4629": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2015.5+3710": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2021.5+4026": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2022.5+7612": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2025.6-0735": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2032.6+4053": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2035.4+1056": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2039.0-1046": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J2052.2-5533": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2056.2-4714": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2103.8-6233": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J2115.4+2932": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2116.2+3339": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J2121.0+1901": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J2139.4-4235": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2141.7-6410": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2143.5+1743": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2147.1+0931": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2147.3-7536": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2151.8-3027": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2157.5+3127": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2158.8-3013": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2201.5-8339": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2201.8+5048": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2202.7+4216": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2203.4+1725": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2229.7-0832": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2232.6+1143": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2236.3+2828": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2236.5-1433": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2243.4-2544": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J2243.9+2021": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2244.2+4057": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2250.0-1250": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2253.9+1609": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2258.1-2759": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2301.0-0158": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2311.0+3425": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2321.9+3204": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2323.5-0317": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2323.8+4210": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J2325.4-3559": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2325.4-4800": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2328.3-4036": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2329.3-4955": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2331.0-2147": {
+      "test": "confirmed zero events",
+      "train": "verified"
+    },
+    "4FGL_J2345.2-1555": {
+      "test": "verified",
+      "train": "verified"
+    },
+    "4FGL_J2347.0+5141": {
+      "test": "confirmed zero events",
+      "train": "confirmed zero events"
+    },
+    "4FGL_J2348.0-1630": {
+      "test": "verified",
+      "train": "verified"
+    }
+  },
+  "alert_exposure": "Union of eligible 45-day forecast windows per source"
+}
