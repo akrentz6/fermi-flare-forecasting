@@ -4,3 +4,10 @@ astropy
 matplotlib
 ruptures
 hmmlearn
+scikit-learn
+scipy
+joblib
+lightgbm
+xgboost
+torch
+plotly

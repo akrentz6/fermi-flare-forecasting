@@ -8,77 +8,41 @@ time-series forecasting on Fermi-LAT light curves, and test whether a model work
 on sources it has not seen. This extends the approach of arXiv 2605.07680
 (Shah & Akbar), which tested one source only.
 
+## Documentation
+Follow the [notebooks](notebooks/) to see a project walkthrough with useful plots and tables.
+
 ## Data
 Fermi-LAT Light Curve Repository (LCR), NASA: flux in 3-day bins since 2008 for
 ~1,500 variable sources. Downloaded through the LCR backend interface, using the
 request format from NASA's own example script.
 https://fermi.gsfc.nasa.gov/ssc/data/access/lat/lcr/about.html
 
-Data are not stored in this repo. Download them with the scripts, or ask the team
-for the shared snapshot (downloaded 17 November 2026).
+The cleaned snapshot can be found under `cleaned/`, the raw data must be downloaded locally.
 
-## How to run
-Python 3.13 with the packages in `requirements.txt`. Run from the repo root.
+## Setup
+Run from the repo root with Python 3.12:
 
-1. Install packages: `python -m pip install -r requirements.txt`
-## Data Setup Pipeline (`install_dataset.py`)
+```sh
+python -m pip install -r requirements.txt
+```
 
-Automates the end-to-end download and preprocessing of Fermi-LAT Light Curve Repository (LCR) data into a single cleaned dataset:
-
-* **0. Catalog Download:** Creates the required directories (`data/`, `data/raw/`, `data/processed/`, `cleaned/`) and downloads the Fermi 10-year source catalog (`gll_psc_v27.fit`) if not already present.
-* **1. Source Extraction (`make_source_list.py`):** Parses the FITS catalog to generate a list of target sources in `data/sources.txt`.
-* **2. Light Curve Download (`download_lcr.py`):** Fetches raw JSON light curves for each source into `data/raw/`.
-* **3. Cleaning & Normalization (`clean_lcr.py`):** Applies quality cuts, normalizes fluxes using the training window (`MJD < 59910`), and outputs per-source CSVs plus `quality_report.csv` in `data/processed/`.
-* **4. Dataset Merging (`combine_selected.py`):** Filters for sources with at least 300 detections and combines them into `cleaned/cleaned_min300.csv`.
-
-The classifier uses the same raw-flux threshold for all six methods and the
-observed-bin reference. It estimates the threshold from observations before
-MJD 59910 by taking the larger of the 70th percentile and the mean plus three
-population standard deviations of the lowest 40% of training fluxes (rounded
-down to a whole number of observations, with at least one).
-
-Join continuous above-threshold intervals first, keep runs of at least nine
-days, then merge qualifying events separated by at most nine days. Spacing
-greater than nine days between observation centres breaks coverage and
-prevents merging across that gap. Events are identified separately on each
-side of the cutoff. Training labels use training-only fits. Held-out labels
-use the full-series fits for retrospective evaluation.
-Use `--help` to change the cutoff, threshold parameters,
-timing rules, and plot count.
-
-Under `cleaned/flares/`, the classifier saves an event CSV per method,
-observation labels, a sensitivity CSV, and comparison plots. Observation
-labels mark membership in the final merged event, with blanks where no
-classification is available. The `reference/` directory contains separate
-outputs for the original 3-day observation bins. This baseline is for
-comparison only. The sensitivity CSV reports flare counts, changes against
-the configured definition, and onset MJDs. The two alternatives vary the
-quantile and quiet fraction by five percentage points and the sigma
-multiplier by 0.5 in each direction, within their valid ranges.
-
-The threshold is an exploratory definition of a flare. Fix the definition
-independently of forecasting performance and interpret it descriptively.
+## Data setup pipeline
+1. Run [`install_dataset.py`](install_dataset.py) to rebuild the cleaned snapshot. It downloads the Fermi catalogue and light curves, applies quality cuts, and normalizes flux using data before MJD 59910.
+2. Run [`create_training_dataset.py`](create_training_dataset.py) to fit Bayesian Blocks, label flares, and build `cleaned/forecast_90d_dataset.csv`. It contains features and targets for 90-day onset, 90-day WATCH, and 45-day TRIGGER.
 
 ## Scripts
 | Script | Purpose |
-|---|---|
-| `src/make_source_list.py` | Lists sources with variability index > 21.67 (LCR sample) |
-| `src/download_lcr.py` | Downloads raw light curves as JSON |
-| `src/clean_lcr.py` | Quality cuts, gap recording, normalisation, quality report |
-| `src/summarise_report.py` | Totals across sources from the quality report |
-| `src/segment_light_curves.py` | Per-source segmentation |
-| `src/classify_flares.py` | Shared flare labels, observed-bin reference, and threshold sensitivity |
-| `src/build_forecast_dataset.py` | Forecast targets, rolling features, and causal flare history |
-| `src/probe_api.py` | Diagnostic: tests which name format and cadence the API accepts |
-
-## Things to know
-- The API accepts source names with spaces only. Cadence `daily` returns 3-day bins.
-- 4 catalogue sources (names ending in "e", extended sources) have no light curve.
-- Most sources are faint: only ~8% of their bins are detections after cleaning.
-
-## Documentation
-- `notebooks/PROJECT_LOG.md`: full project history and open decisions
-- `notebooks/CLEANING.md`: every cleaning decision with row counts
+| --- | --- |
+| `src/make_source_list.py`, `src/download_lcr.py` | Select catalogue sources and download light curves. |
+| `src/clean_lcr.py`, `src/combine_selected.py`, `src/summarise_report.py` | Clean the data, select sources, and summarize quality cuts. |
+| `src/segment_light_curves.py`, `src/classify_flares.py` | Fit segments and label flare intervals. |
+| `src/compare_segmentations.py` | Compare all six segmentation methods. |
+| `src/build_forecast_dataset.py` | Build forecast features, targets, and the time-based split. |
+| `src/models/train_climatology.py` | Run the climatology baseline and shared evaluation for known and unseen sources. |
+| `src/models/train_simple_models.py` | Train logistic regression or random forest. |
+| `src/models/train_lightgbm.py`, `src/models/xgboost_forecast.py`, `src/models/train_discrete_hazard.py`, `src/models/train_tcn.py` | Train the other forecasting models. Use `--help` to see which tasks each supports. |
+| `src/models/compare_models_and_regimes.py` | Compare WATCH and TRIGGER performance across source activity groups. |
+| `src/visualise_forecasts.py` | Plot and explore saved forecasts. |
 
 ## AI assistance
 AI tools (Claude by Anthropic) were used to clarify technical concepts, understand errors, and review code. All scripts, analytical decisions, testing, and final results were independently developed and verified by the team.
