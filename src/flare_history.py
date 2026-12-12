@@ -48,6 +48,7 @@ def history_features(obs, origins):
     time, flux, error = time[valid], flux[valid], error[valid]
     count = np.zeros(len(origins), dtype=np.int32)
     since = np.full(len(origins), np.nan)
+    phase = np.zeros(len(origins))
     duty = {days: np.zeros(len(origins)) for days in DUTY_WINDOWS}
     rate = np.zeros(len(origins))
     if len(time) and len(origins):
@@ -64,6 +65,8 @@ def history_features(obs, origins):
             start, end = events.T
             count[lo:hi] = len(end)
             since[lo:hi] = origins[lo:hi] - end[-1]
+            if len(start) >= 2:
+                phase[lo:hi] = np.minimum(since[lo:hi] / np.median(np.diff(start)), 5.0)
             # Count observed centres inside the completed events, never between them.
             flare_bin_indices = np.concatenate([
                 np.arange(i, j) for i, j in zip(np.searchsorted(time, start),
@@ -75,5 +78,5 @@ def history_features(obs, origins):
                 active = np.searchsorted(flare_bin_indices, upper) - np.searchsorted(flare_bin_indices, lower)
                 duty[days][lo:hi] = active / np.maximum(upper - lower, 1)
         rate = count / np.maximum((origins - time[0]) / 365.25, .5)
-    return {"n_past_flares": count, "days_since_last_flare": since, "past_flares_per_year": rate,
+    return {"n_past_flares": count, "days_since_last_flare": since, "interflare_phase": phase, "past_flares_per_year": rate,
             **{f"flare_duty_cycle_{days}d": values for days, values in duty.items()}}

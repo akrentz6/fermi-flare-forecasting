@@ -312,7 +312,6 @@ def reliability(test, p, directory, name, window=WINDOW):
 
 def alert_data(origins, probabilities, verified, window=WINDOW):
     records = []
-    has_quiet = "in_flare_now" in origins.columns
     for (source, split), g in origins.assign(prob=probabilities).groupby([S, "split"]):
         if (source, split) not in verified:
             continue
@@ -321,8 +320,7 @@ def alert_data(origins, probabilities, verified, window=WINDOW):
         before = np.searchsorted(t, onsets, side="left") - 1
         eligible = onsets[(before >= 0) & (onsets - t[before] <= window)]
         exposure = window + np.minimum(np.diff(t), window).sum()
-        quiet = (g["in_flare_now"].to_numpy(dtype=int) == 0) if has_quiet else np.ones(len(g), dtype=bool)
-        records.append((t, g.prob.to_numpy(), eligible, exposure, quiet))
+        records.append((t, g.prob.to_numpy(), eligible, exposure))
     return records
 
 
@@ -341,25 +339,21 @@ def episode_summary(sources, years, total, alerts, leads):
     }
 
 
-def episodes(records, threshold, window=WINDOW, min_consecutive=2, cooldown_days=30.0):
+def episodes(records, threshold, window=WINDOW, min_consecutive=2, cooldown_days=30.0, *, renew=False):
     leads, total, alerts, days = [], 0, 0, 0.0
-    for rec in records:
-        t, p, onsets, exposure = rec[:4]
-        quiet = rec[4] if len(rec) > 4 else np.ones(len(t), dtype=bool)
-        above = (p >= threshold) & quiet
-        if min_consecutive > 1 and len(above) >= min_consecutive:
-            sustained = np.zeros_like(above)
-            for k in range(min_consecutive - 1, len(above)):
-                if np.all(above[k - min_consecutive + 1 : k + 1]):
-                    sustained[k] = True
-            above = sustained
-        raw_crossings = t[above & np.r_[True, (~above[:-1]) | (np.diff(t) > window)]]
+    for t, p, onsets, exposure in records:
+        above = p >= threshold
+        new_run = np.r_[True, (~above[:-1]) | (np.diff(t) > window)]
+        index = np.arange(len(t))
+        length = index - np.maximum.accumulate(np.where(new_run, index, 0)) + 1
+        sustained = length >= min_consecutive if renew else length == min_consecutive
+        raw_crossings = t[above & sustained]
 
-        # Enforce causal refractory cooldown so broad plateaus do not fire repeated false episodes
+        # A renewal replaces an expired warning while the evidence is still sustained.
         crossings = []
         last_alert_mjd = -np.inf
         for origin in raw_crossings:
-            if origin - last_alert_mjd >= cooldown_days:
+            if origin - last_alert_mjd >= (window if renew else cooldown_days):
                 crossings.append(float(origin))
                 last_alert_mjd = float(origin)
 
@@ -386,14 +380,14 @@ def pool_episodes(fold_scores):
     )
 
 
-def choose_threshold(cal, cp, verified, budget, window=WINDOW):
+def choose_threshold(cal, cp, verified, budget, window=WINDOW, *, renew=False):
     records = alert_data(cal, cp, verified, window)
     if not records:
         return {"unavailable": "No verified calibration catalogue coverage"}
     candidates = np.unique(np.r_[np.quantile(cp, np.linspace(0, 1, 51)), np.nextafter(1.0, 2.0)])
     choices = []
     for threshold in candidates:
-        stats = episodes(records, threshold, window)
+        stats = episodes(records, threshold, window, renew=renew)
         rate = stats["false_alerts_per_source_year"]
         if rate <= budget:
             choices.append((stats["distinct_onsets_warned"], -rate, threshold))
@@ -401,7 +395,7 @@ def choose_threshold(cal, cp, verified, budget, window=WINDOW):
     return {
         "threshold": threshold,
         "budget_false_alerts_per_source_year": budget,
-        "calibration": episodes(records, threshold, window),
+        "calibration": episodes(records, threshold, window, renew=renew),
     }
 
 
@@ -440,7 +434,8 @@ def rule_predictions(fit, rows):
     }
 
 
-def run(model, features=(), fit_model=None, *, history_features=(), argv=None, tasks=("onset",), requires_timing=False):
+def run(model, features=(), fit_model=None, *, history_features=(), argv=None, tasks=("onset",), requires_timing=False,
+        refit_on_dev=False, renew_alerts=False):
     parser = argparse.ArgumentParser()
     parser.add_argument("--input-csv", type=Path, default=Path("cleaned/forecast_90d_dataset.csv"))
     parser.add_argument("--events-csv", type=Path, default=Path("cleaned/flares/events_bayesian-blocks.csv"))
@@ -565,7 +560,9 @@ def run(model, features=(), fit_model=None, *, history_features=(), argv=None, t
                 cal_predictions.update(rule_predictions(fit, cal))
             choice = {}
             if fit_model:
-                predict, choice = fit_model(d, folds, fit, model_delays, args, dest, features)
+                calibration_dest = dest / "calibration_fit" if refit_on_dev else dest
+                calibration_dest.mkdir(exist_ok=True)
+                predict, choice = fit_model(d, folds, fit, model_delays, args, calibration_dest, features)
                 raw = predict(cal)
                 scales = (1.0, 0.5, 0.75, 1.25, 1.5, 2.0)
                 scale = min(scales, key=lambda s: brier(cal[Y], calibrate(raw, s)))
@@ -575,7 +572,7 @@ def run(model, features=(), fit_model=None, *, history_features=(), argv=None, t
             if args.task != "watch":
                 alerts = {
                     label: choose_threshold(
-                        cal, cp, {} if args.placebo else verified, args.alert_budget, args.horizon
+                        cal, cp, {} if args.placebo else verified, args.alert_budget, args.horizon, renew=renew_alerts
                     )
                     for label, cp in cal_predictions.items()
                 }
@@ -585,6 +582,16 @@ def run(model, features=(), fit_model=None, *, history_features=(), argv=None, t
             if args.rules:
                 outputs.update(rule_predictions(fit, test))
             if fit_model:
+                if refit_on_dev:
+                    # The probability scale and alert threshold are frozen before this fit.
+                    final = d[d.split.eq("train")]
+                    if name != "known":
+                        final = final[~final[S].isin(test[S])]
+                    final_delays = delays
+                    if args.placebo:
+                        final, final_delays = shift_labels(final, delays, args.seed + 2 * len(folds))
+                    predict, refit = fit_model(d, folds, final, (final_delays, model_delays[1]), args, dest, features)
+                    choice["refit"] = {"training": bounds(final), "selection": refit}
                 outputs[model] = calibrate(predict(test), scale)
             pred = test[[S, T, Y]].copy()
             if "in_flare_now" in test:
@@ -594,7 +601,7 @@ def run(model, features=(), fit_model=None, *, history_features=(), argv=None, t
                 if "threshold" in alerts.get(label, {}):
                     records = alert_data(test, tp, verified, args.horizon)
                     alerts[label]["test"] = (
-                        episodes(records, alerts[label]["threshold"], args.horizon)
+                        episodes(records, alerts[label]["threshold"], args.horizon, renew=renew_alerts)
                         if records
                         else {"unavailable": "No verified test catalogue coverage"}
                     )

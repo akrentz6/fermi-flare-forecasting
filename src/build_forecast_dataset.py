@@ -82,8 +82,20 @@ def onset_in_window(sorted_starts: np.ndarray, origins: np.ndarray, horizon: flo
     )
 
 
+def detection_evidence(t, half_life, values):
+    """Exponentially weighted evidence per 3-day bin, including gaps between detections."""
+    decay = np.exp2(-np.diff(t) / half_life)
+    totals = np.empty_like(values, dtype=float)
+    totals[0] = values[0]
+    for i, factor in enumerate(decay, 1):
+        totals[i] = totals[i - 1] * factor + values[i]
+    # Normalize for the available span at the start of a source's light curve.
+    mass = -np.expm1(-np.log(2) * (t - t[0] + 3) / half_life)
+    return totals * ((1 - np.exp2(-3 / half_life)) / mass)[:, None]
+
+
 def flare_outcomes(times: np.ndarray, starts: np.ndarray, ends: np.ndarray) -> dict[str, np.ndarray]:
-    """Calculate retrospective targets, trailing duty cycles, and causal decay-tail features."""
+    """Calculate retrospective catalogue labels at each observation."""
     n = len(times)
     covered = np.zeros(n, dtype=np.int8)
     if starts.size > 0:
@@ -92,11 +104,9 @@ def flare_outcomes(times: np.ndarray, starts: np.ndarray, ends: np.ndarray) -> d
             covered[lo:hi] = 1
         qualifying_starts = np.sort(event_starts[stop - first >= MIN_FLARE_OBSERVATIONS])
         all_starts = np.sort(starts[starts <= ends])
-        all_ends = np.sort(ends[starts <= ends])
     else:
         qualifying_starts = np.empty(0, dtype=float)
         all_starts = np.empty(0, dtype=float)
-        all_ends = np.empty(0, dtype=float)
 
     cumulative = np.r_[0, np.cumsum(covered, dtype=np.int64)]
     window_end = np.searchsorted(times, times + WATCH_DAYS, side="right")
@@ -104,38 +114,12 @@ def flare_outcomes(times: np.ndarray, starts: np.ndarray, ends: np.ndarray) -> d
     trigger = onset_in_window(qualifying_starts, times, TRIGGER_DAYS)
     onset = onset_in_window(all_starts, times, WATCH_DAYS)
 
-    # Strictly causal time since last flare ended & inter-flare phase
-    days_since_flare_end = np.full(n, 3650.0, dtype=float)
-    interflare_phase = np.zeros(n, dtype=float)
-    if all_ends.size > 0:
-        end_pos = np.searchsorted(all_ends, times, side="right") - 1
-        has_ended = end_pos >= 0
-        days_since_flare_end[has_ended] = np.maximum(0.0, times[has_ended] - all_ends[end_pos[has_ended]])
-        days_since_flare_end[covered == 1] = 0.0
-
-        for i in range(n):
-            past_starts = all_starts[all_starts <= times[i]]
-            if past_starts.size >= 2:
-                med_gap = float(np.median(np.diff(past_starts)))
-                if med_gap > 1.0:
-                    interflare_phase[i] = min(days_since_flare_end[i] / med_gap, 5.0)
-
-    out = {
+    return {
         "in_flare_now": covered,
         WATCH_TARGET: watch.astype(np.int8),
         TRIGGER_TARGET: trigger.astype(np.int8),
         ONSET_TARGET: onset.astype(np.int8),
-        "days_since_flare_end": days_since_flare_end,
-        "interflare_phase": interflare_phase,
     }
-
-    for d_win in (180.0, 365.0):
-        left_d = np.searchsorted(times, times - d_win, side="left")
-        n_obs_d = np.arange(1, n + 1) - left_d
-        n_flare_d = cumulative[np.arange(1, n + 1)] - cumulative[left_d]
-        out[f"flare_duty_cycle_{int(d_win)}d"] = n_flare_d / np.maximum(n_obs_d, 1)
-
-    return out
 
 
 def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd: float) -> pd.DataFrame:
@@ -173,8 +157,8 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
     # 3. Causal trailing rolling features up to 365 days (15d, 30d, 90d, 180d, 365d)
     # Regularized inverse-variance weights prevent low-flux heteroscedastic weight dominance
     valid_fe = np.where(np.isfinite(fe_arr) & (fe_arr > 0), fe_arr, np.nan)
-    med_fe = float(np.nanmedian(valid_fe)) if np.isfinite(valid_fe).any() else 0.1
-    sigma_floor = max(med_fe * 0.5, 0.05)
+    med_fe = pd.Series(valid_fe).expanding().median().fillna(0.1).to_numpy()
+    sigma_floor = np.maximum(med_fe * 0.5, 0.05)
     inv_var = 1.0 / (np.where(np.isfinite(valid_fe), valid_fe, med_fe) ** 2 + sigma_floor**2)
 
     for win in (15, 30, 90, 180, 365):
@@ -291,6 +275,18 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
     exp_mean = log_series.expanding(min_periods=10).mean().to_numpy()
     exp_std = log_series.expanding(min_periods=10).std().to_numpy()
 
+    detected = np.ones(n)
+    significance = np.sqrt(obs["ts"].to_numpy())
+    excess = np.clip((fn_arr - exp_q70) / (fe_arr + 0.1 * exp_q70), 0, 6)
+    evidence = np.column_stack((detected, significance, np.nan_to_num(excess)))
+    obs["detection_fraction_9d"] = detection_evidence(t, 9, detected[:, None])[:, 0]
+    density, strength, excess_mean = detection_evidence(t, 30, evidence).T
+    obs["detection_fraction_30d"] = density
+    obs["detection_strength_30d"] = strength
+    obs["flux_excess_30d"] = excess_mean
+    long_strength = detection_evidence(t, 1460, significance[:, None])[:, 0]
+    obs["relative_detection_strength_30d"] = strength / (long_strength + 0.01)
+
     obs["expanding_q70_ratio"] = np.where(np.isfinite(exp_q70) & (exp_q70 > 0), fn_arr / exp_q70, fn_arr)
     obs["expanding_zscore"] = np.where(np.isfinite(exp_std) & (exp_std > 1e-6), (log_fn - exp_mean) / exp_std, 0.0)
     obs["z_flux_90d"] = (fn_arr - obs["flux_norm_mean_90d"].to_numpy()) / (obs["flux_norm_std_90d"].to_numpy() + 1e-3)
@@ -313,7 +309,6 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
     for name, values in flare_outcomes(t, ev_starts, ev_ends).items():
         obs[name] = values
     obs["target_flare_90d"] = obs[WATCH_TARGET]
-    obs["is_post_flare_decay"] = ((obs["in_flare_now"] == 0) & (obs["days_since_flare_end"] <= 30.0)).astype(np.int8)
 
     # Drop right-censored tail rows and apply the chronological split.
     train = t < train_end_mjd - WATCH_DAYS
@@ -322,6 +317,8 @@ def build_source_features(obs: pd.DataFrame, events: pd.DataFrame, train_end_mjd
     result["split"] = np.where(train[keep], "train", "test")
     for name, values in history_features(obs, t[keep]).items():
         result[name] = values
+    result["days_since_flare_end"] = result["days_since_last_flare"].fillna(3650.0)
+    result["is_post_flare_decay"] = (result["days_since_last_flare"] <= 30.0).astype(np.int8)
     return result
 
 

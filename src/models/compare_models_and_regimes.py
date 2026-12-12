@@ -99,16 +99,14 @@ def apply_persistence_filter(
     probs: np.ndarray,
     threshold: float,
     min_consecutive: int,
-    quiescent_only: bool = True,
+    quiescent_only: bool = False,
     cooldown_days: float = 30.0,
 ) -> np.ndarray:
     """Trigger binary alert after `min_consecutive` causal detections >= threshold with refractory cooldown."""
-    is_quiet = (
-        (df["in_flare_now"].to_numpy(dtype=int) == 0)
-        if (quiescent_only and "in_flare_now" in df.columns)
-        else np.ones(len(df), dtype=bool)
-    )
-    raw = ((probs >= threshold) & is_quiet).astype(np.int8)
+    raw = (probs >= threshold).astype(np.int8)
+    if quiescent_only and "in_flare_now" in df:
+        # For explicitly retrospective, catalogue-conditioned comparisons.
+        raw &= df["in_flare_now"].to_numpy() == 0
 
     df_reset = df.reset_index(drop=True)
     out = np.zeros_like(raw)
@@ -497,7 +495,7 @@ def plot_single_source_forecast(
             color="#2ca02c",
             s=16,
             zorder=4,
-            label=f"Quiescent WATCH alert (>= {min_consecutive} bins)",
+            label=f"WATCH alert (>= {min_consecutive} bins)",
         )
     ax2.set_ylim(-0.05, 1.05)
     ax2.set_ylabel("WATCH P(90d)")
@@ -519,7 +517,7 @@ def plot_single_source_forecast(
             color="#d62728",
             s=18,
             zorder=4,
-            label=f"Quiescent TRIGGER alert (>= {min_consecutive} bins)",
+            label=f"TRIGGER alert (>= {min_consecutive} bins)",
         )
     ax3.set_ylim(-0.05, 1.05)
     ax3.set_ylabel("TRIGGER P(45d)")
@@ -625,7 +623,6 @@ def main():
             probs,
             thresh_q,
             args.min_consecutive_alerts,
-            quiescent_only=True,
             cooldown_days=args.cooldown_days,
         )
 
@@ -865,7 +862,6 @@ def main():
             low_df["watch_prob"].to_numpy(),
             w_art["thresh_q"],
             args.min_consecutive_alerts,
-            quiescent_only=True,
             cooldown_days=args.cooldown_days,
         )
         low_df["trigger_prob"] = predict_artifact(t_art, low_X)
@@ -874,7 +870,6 @@ def main():
             low_df["trigger_prob"].to_numpy(),
             t_art["thresh_q"],
             args.min_consecutive_alerts,
-            quiescent_only=True,
             cooldown_days=args.cooldown_days,
         )
         plot_single_source_forecast(

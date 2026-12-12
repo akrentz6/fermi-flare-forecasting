@@ -5,8 +5,10 @@ from sklearn.metrics import average_precision_score
 from sklearn.model_selection import ParameterGrid
 
 if __package__:
+    from .forecast_targets import WATCH_DAYS
     from .train_climatology import HISTORY_FEATURES, Y, brier, run
 else:
+    from forecast_targets import WATCH_DAYS
     from train_climatology import HISTORY_FEATURES, Y, brier, run
 
 XGBOOST_HISTORY_FEATURES = (*HISTORY_FEATURES, "flare_duty_cycle_180d", "flare_duty_cycle_365d")
@@ -44,9 +46,12 @@ FEATURES = [
     "peak_ratio_15d_to_90d",
     "log_flux_diff_15d",
     "cadence_ratio_15d_to_90d",
-    # Post-flare decay & inter-flare cycle phase
-    "days_since_flare_end",
-    "interflare_phase",
+    # Detection evidence per calendar bin
+    "detection_fraction_9d",
+    "detection_fraction_30d",
+    "detection_strength_30d",
+    "relative_detection_strength_30d",
+    "flux_excess_30d",
     # Source-relative calibration & interaction terms
     "expanding_q70_ratio",
     "expanding_zscore",
@@ -78,14 +83,15 @@ FEATURES = [
 ]
 
 
-def xgboost_spec(seed=42, jobs=1, trees=220):
+def xgboost_spec(seed=42, jobs=1, trees=220, soft_target=False):
     try:
-        from xgboost import XGBClassifier
+        from xgboost import XGBClassifier, XGBRegressor
     except (ImportError, OSError) as exc:
         raise ValueError(f"Install xgboost and its runtime to use XGBoost: {exc}") from exc
-    estimator = XGBClassifier(
-        objective="binary:logistic",
-        eval_metric="aucpr",
+    model = XGBRegressor if soft_target else XGBClassifier
+    estimator = model(
+        objective="reg:logistic" if soft_target else "binary:logistic",
+        eval_metric="logloss" if soft_target else "aucpr",
         tree_method="hist",
         n_estimators=trees,
         subsample=0.8,
@@ -108,29 +114,43 @@ def _quiescent_slice(frame: pd.DataFrame, quiescent_only: bool) -> pd.DataFrame:
 
 
 def fit_model(data, folds, fit, delays, args, dest, features):
-    estimator, grid = xgboost_spec(args.seed, jobs=2, trees=12 if args.smoke else 220)
+    trigger = args.task == "trigger"
+    estimator, grid = xgboost_spec(args.seed, jobs=2, trees=12 if args.smoke else 220, soft_target=trigger)
     candidates = list(ParameterGrid(grid))
     if args.smoke:
         candidates = candidates[:1]
 
-    quiescent_only = getattr(args, "task", "onset") in ("trigger", "onset")
+    quiescent_only = args.task == "onset"
+
+    def train(model, rows, timing):
+        rows = _quiescent_slice(rows, quiescent_only)
+        if not trigger:
+            return model.fit(rows[features], rows[Y])
+        # Borrow strength from qualifying onsets across the existing 90-day purge.
+        # Estimate the 45-day fraction inside this fit only.
+        within_90 = timing.loc[rows.index] <= WATCH_DAYS
+        weight = np.where(rows.in_flare_now == 1, 0.25, 1.0) if "in_flare_now" in rows else np.ones(len(rows))
+        fraction = np.average(rows.loc[within_90, Y], weights=weight[within_90]) if within_90.any() else 0.0
+        target = (rows[Y] + fraction * within_90) / 2
+        return model.fit(rows[features], target, sample_weight=weight)
+
+    def predict(model, rows):
+        return model.predict(rows[features]) if trigger else model.predict_proba(rows[features])[:, 1]
 
     trials = []
     for candidate in candidates:
         pr_scores = []
         brier_scores = []
-        for training, validation in folds:
-            tr = _quiescent_slice(training, quiescent_only)
+        for (training, validation), timing in zip(folds, delays[1]):
             va = _quiescent_slice(validation, quiescent_only)
-            fitted = clone(estimator).set_params(**candidate).fit(tr[features], tr[Y])
-            probs = fitted.predict_proba(va[features])[:, 1]
+            fitted = train(clone(estimator).set_params(**candidate), training, timing)
+            probs = predict(fitted, va)
             brier_scores.append(brier(va[Y], probs))
             pr_scores.append(float(average_precision_score(va[Y], probs)) if va[Y].any() else 0.0)
         trials.append({"parameters": candidate, "fold_pr_auc": pr_scores, "fold_brier": brier_scores})
 
     best = max(trials, key=lambda trial: np.mean(trial["fold_pr_auc"]))
-    fit_clean = _quiescent_slice(fit, quiescent_only)
-    final = estimator.set_params(**best["parameters"]).fit(fit_clean[features], fit_clean[Y])
+    final = train(estimator.set_params(**best["parameters"]), fit, delays[0])
     final.save_model(str(dest / "xgboost.ubj"))
 
     imp = pd.DataFrame(
@@ -141,9 +161,10 @@ def fit_model(data, folds, fit, delays, args, dest, features):
     ).sort_values("importance_gain", ascending=False)
     imp.to_csv(dest / "feature_importances.csv", index=False)
 
-    return lambda origins: final.predict_proba(origins[features])[:, 1], {
+    return lambda origins: predict(final, origins), {
         "parameters": best["parameters"],
         "quiescent_only_training": quiescent_only,
+        "training_target": "mean of 45-day label and scaled 90-day label" if trigger else "binary",
         "tuning_metric": "average_precision",
         "trials": trials,
     }
